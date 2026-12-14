@@ -113,3 +113,5 @@ Dùng một máy chạy Django và MySQL liên tục. Chuẩn bị MySQL của m
 5. Trong Cloudflare Tunnel, đặt hostname khớp với `XUONG_PUBLIC_HOST` và route dịch vụ về `http://127.0.0.1:8010`. Giữ MySQL trong mạng riêng. Kiểm tra HTTPS, đăng nhập, tệp tĩnh và các đường dẫn đơn/PDF theo phân quyền.
 
 Tài liệu [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/) và [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).
+
+Trên máy Linux có Docker, có thể dựng image bằng `docker build -t xuong-net .`. Khi chạy, dùng `--network host` để Gunicorn lắng nghe trên loopback của VPS và kết nối tới MySQL cùng máy. Truyền môi trường bằng tệp ngoài repo qua `--env-file`, gắn thư mục ảnh vào `/app/media` với quyền ghi cho UID 10001 và chạy migration bằng một container riêng trước khi khởi động dịch vụ.
