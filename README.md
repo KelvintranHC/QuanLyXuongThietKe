@@ -115,3 +115,5 @@ Dùng một máy chạy Django và MySQL liên tục. Chuẩn bị MySQL của m
 Tài liệu [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/) và [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).
 
 Trên máy Linux có Docker, có thể dựng image bằng `docker build -t xuong-net .`. Khi chạy, dùng `--network host` để Gunicorn lắng nghe trên loopback của VPS và kết nối tới MySQL cùng máy. Truyền môi trường bằng tệp ngoài repo qua `--env-file`, gắn thư mục ảnh vào `/app/media` với quyền ghi cho UID 10001 và chạy migration bằng một container riêng trước khi khởi động dịch vụ.
+
+Có thể dùng URL `workers.dev` mà không gắn tên miền riêng. Triển khai Worker trong `deploy/cloudflare` với `XUONG_VPC_SERVICE_ID` của HTTP VPC Service trỏ qua Tunnel đến `localhost:8010`. Đặt cùng `XUONG_PUBLIC_HOST` ở Worker và Django theo URL được cấp, bật `XUONG_WORKER_ORIGIN=1` cho Django. Chỉ kết nối origin từ Tunnel trên loopback; Worker thiết lập lại các header giao thức và hostname trước khi chuyển tiếp.

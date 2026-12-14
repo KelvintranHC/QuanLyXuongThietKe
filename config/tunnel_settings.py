@@ -18,3 +18,9 @@ CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 3600
 
 MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:]]
+
+
+# Cloudflare Worker overwrites both headers before calling the private VPC service.
+if os.getenv("XUONG_WORKER_ORIGIN") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_XUONG_EXTERNAL_PROTO", "https")
+    MIDDLEWARE = ["config.worker_origin.use_worker_host", *MIDDLEWARE]
