@@ -87,3 +87,29 @@ set +a
 ```
 
 Django tạo cơ sở dữ liệu kiểm thử `test_xuong_net` riêng. Xem [đặc tả](spec/capability-map.md) và [thứ tự triển khai](tasks/plan.md).
+
+## Chạy qua Cloudflare Tunnel
+
+Dùng một máy chạy Django và MySQL liên tục. Chuẩn bị MySQL của môi trường triển khai, thư mục `media/` lưu lâu dài và khóa `XUONG_SECRET_KEY` riêng. Không nạp tài khoản demo với môi trường truy cập qua Internet. Nếu chuyển dữ liệu hiện có, sao lưu MySQL và `media/` trước khi chuyển.
+
+1. Cài `requirements-deploy.txt` vào môi trường Python của dự án. Nạp các biến MySQL và khóa Django theo phần cấu hình ở trên.
+2. Đặt `XUONG_PUBLIC_HOST` bằng tên miền dành cho ứng dụng, chẳng hạn `xuongnet.example.com`. Dùng `DJANGO_SETTINGS_MODULE=config.tunnel_settings`.
+3. Chạy kiểm tra, migration và thu thập tệp tĩnh.
+
+   ```bash
+   .venv/bin/python manage.py check --deploy --fail-level ERROR
+   .venv/bin/python manage.py migrate
+   .venv/bin/python manage.py collectstatic --noinput
+   ```
+
+   Cấu hình HSTS áp dụng cho hostname của ứng dụng trong một giờ. Django có thể báo W005 và W021 vì cấu hình này không áp dụng HSTS cho các subdomain con hay đăng ký preload.
+
+4. Chạy Gunicorn và `cloudflared` dưới trình quản lý dịch vụ của máy chủ. Dùng địa chỉ loopback để origin chỉ nhận kết nối từ cùng máy.
+
+   ```bash
+   .venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8010
+   ```
+
+5. Trong Cloudflare Tunnel, đặt hostname khớp với `XUONG_PUBLIC_HOST` và route dịch vụ về `http://127.0.0.1:8010`. Giữ MySQL trong mạng riêng. Kiểm tra HTTPS, đăng nhập, tệp tĩnh và các đường dẫn đơn/PDF theo phân quyền.
+
+Tài liệu [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/get-started/) và [Django deployment checklist](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/).
