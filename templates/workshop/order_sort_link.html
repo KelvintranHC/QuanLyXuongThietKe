@@ -1,0 +1,5 @@
+{% if sort == key and direction == 'asc' %}
+<a href="{% querystring sort=key direction='desc' page=None %}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }} <span aria-hidden="true">↑</span><span class="sr-only"> (tăng dần)</span></a>
+{% else %}
+<a href="{% querystring sort=key direction='asc' page=None %}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }} <span aria-hidden="true">{% if sort == key %}↓{% else %}↕{% endif %}</span>{% if sort == key %}<span class="sr-only"> (giảm dần)</span>{% endif %}</a>
+{% endif %}

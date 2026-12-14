@@ -1,0 +1,2 @@
+{% if first %}{% url 'order-product-image' order.pk 'anh' as photo_url %}{% else %}{% url 'order-product-image' order.pk item.pk 'anh' as photo_url %}{% endif %}
+<a href="{{ photo_url }}"><img class="catalog-thumb" src="{{ photo_url }}" alt="Ảnh {{ item.title }}" width="72" height="62" loading="lazy"></a>

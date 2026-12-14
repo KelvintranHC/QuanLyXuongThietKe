@@ -1,0 +1,9 @@
+{% if order.status == "cancelled" %}<p class="notice">Đơn hàng đã hủy.</p>{% else %}
+<ol class="status-flow" aria-label="Các bước xử lý">
+  {% for value,label in steps %}{% if value != "cancelled" %}
+    <li class="{% if order.status == value %}current{% endif %}"{% if order.status == value %} aria-current="step"{% endif %}>
+      <span class="step-marker" aria-hidden="true">{{ forloop.counter }}</span><span>{{ label }}</span>
+    </li>
+  {% endif %}{% endfor %}
+</ol>
+{% endif %}

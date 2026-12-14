@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}Sản Phẩm{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{{ title }}</h1></div>
+  {% if user.is_staff %}<a class="button primary" href="{% if images %}{% url 'catalog-image-create' %}{% else %}{% url 'type-create' %}{% endif %}">{% if images %}Thêm hình ảnh{% else %}Thêm loại sản phẩm{% endif %}</a>{% endif %}
+</div>
+<section class="panel catalog-panel">
+  <form method="get" class="toolbar catalog-toolbar">
+    <label class="sr-only" for="catalog-search">Tìm trong danh mục</label>
+    <div class="search-field"><span aria-hidden="true">⌕</span><input id="catalog-search" name="q" value="{{ search }}" type="search" placeholder="Tìm theo tên hoặc thông tin"></div>
+    {% if images %}
+    <label class="sr-only" for="catalog-type">Loại sản phẩm</label>
+    <select id="catalog-type" name="product_type">
+      <option value="">Tất cả loại sản phẩm</option>
+      {% for product_type in product_types %}<option value="{{ product_type.pk }}"{% if product_type == selected_type %} selected{% endif %}>{{ product_type }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <label class="sr-only" for="catalog-state">Trạng thái</label>
+    <select id="catalog-state" name="state">
+      <option value="">Tất cả trạng thái</option>
+      <option value="active"{% if state == 'active' %} selected{% endif %}>Đang sử dụng</option>
+      <option value="inactive"{% if state == 'inactive' %} selected{% endif %}>Ngừng sử dụng</option>
+    </select>
+    <button class="button">Áp dụng</button>
+  </form>
+  <div class="table-scroll">
+    <table class="catalog-table catalog-list-table" role="table">
+      <thead role="rowgroup"><tr role="row"><th scope="col">STT</th>{% if images %}<th scope="col">Loại sản phẩm</th>{% endif %}<th scope="col">{% if images %}Tên sản phẩm{% else %}Tên loại{% endif %}</th>
+        {% if images %}<th scope="col">Hình sản phẩm</th>{% endif %}<th scope="col">Trạng thái</th><th scope="col">Thông tin</th>
+        {% if user.is_staff %}<th scope="col"><span class="sr-only">Thao tác</span></th>{% endif %}
+      </tr></thead>
+      <tbody role="rowgroup">
+      {% for item in items %}
+        <tr role="row">
+          <td role="cell" class="catalog-id">{{ item.pk }}</td>
+          {% if images %}<td role="cell" class="catalog-type">{{ item.product_type|default:"Chưa phân loại" }}</td>{% endif %}
+          <td role="cell" class="catalog-name"><strong>{{ item.name }}</strong></td>
+          {% if images %}<td role="cell" class="catalog-photo"><a href="{% url 'catalog-image-content' item.pk %}"><img class="catalog-thumb" src="{% url 'catalog-image-content' item.pk %}" alt="{{ item.name }}" loading="lazy"></a></td>{% endif %}
+          <td role="cell" class="catalog-status">{% if item.active %}<span class="badge approved">Đang sử dụng</span>{% else %}<span class="badge rejected">Ngừng sử dụng</span>{% endif %}</td>
+          <td role="cell" class="catalog-description{% if not item.description %} catalog-no-description{% endif %}">{{ item.description|default:"—"|linebreaksbr }}</td>
+          {% if user.is_staff %}<td role="cell" class="catalog-edit"><a class="text-link" aria-label="Sửa {{ item.name }}" href="{% if images %}{% url 'catalog-image-edit' item.pk %}{% else %}{% url 'type-edit' item.pk %}{% endif %}">Sửa</a></td>{% endif %}
+        </tr>
+      {% empty %}<tr role="row"><td role="cell" colspan="{% if images and user.is_staff %}7{% elif images %}6{% elif user.is_staff %}5{% else %}4{% endif %}" class="empty">Chưa có kết quả phù hợp.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer">
+    <span>{{ items.paginator.count }} mục</span>
+    {% if items.has_other_pages %}<nav aria-label="Phân trang danh mục" class="pager">
+      {% if items.has_previous %}<a class="button" href="{% querystring page=items.previous_page_number %}">Trước</a>{% endif %}
+      <span>Trang {{ items.number }} / {{ items.paginator.num_pages }}</span>
+      {% if items.has_next %}<a class="button" href="{% querystring page=items.next_page_number %}">Sau</a>{% endif %}
+    </nav>{% endif %}
+  </div>
+</section>
+{% endblock %}

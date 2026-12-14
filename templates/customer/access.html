@@ -1,0 +1,14 @@
+{% extends 'customer/base.html' %}
+{% block layout %}customer-content customer-access{% endblock %}
+{% block content %}
+<section class="panel padded stack">
+  <div><h1>Tra cứu đơn hàng</h1><p class="muted access-note">Dùng liên kết riêng được xưởng gửi và số điện thoại khi đặt hàng.</p></div>
+  <form class="stack" method="post" data-customer-access>
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="form-field" data-customer-token>{{ form.token.label_tag }}{{ form.token }}{{ form.token.errors }}</div>
+    <div class="form-field">{{ form.phone.label_tag }}{{ form.phone }}{{ form.phone.errors }}</div>
+    <button class="button primary">Xem đơn hàng</button>
+  </form>
+</section>
+{% endblock %}

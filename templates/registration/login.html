@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Đăng nhập{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block content %}
+<section class="login-panel">
+  <div class="login-form-wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◇</span><span>Xưởng Nét<small>Quản lý chế tác</small></span></div>
+    <h1>Đăng nhập</h1>
+    <form method="post" class="stack">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <div class="form-field"><label for="{{ form.username.id_for_label }}">Tên đăng nhập</label>{{ form.username }}{{ form.username.errors }}</div>
+      <div class="form-field"><label for="{{ form.password.id_for_label }}">Mật khẩu</label>{{ form.password }}{{ form.password.errors }}</div>
+      {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+      <button class="button primary">Đăng nhập</button>
+    </form>
+    <p class="muted">Liên hệ quản lý xưởng nếu bạn cần cấp hoặc đặt lại mật khẩu.</p>
+  </div>
+  <img class="login-photo" src="{% static 'workshop/demo/nhan-vang.jpg' %}" alt="Nhẫn vàng thiết kế theo yêu cầu" width="768" height="1152">
+</section>
+{% endblock %}

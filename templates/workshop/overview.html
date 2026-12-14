@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load workshop_format %}
+{% block title %}Tổng quan xưởng{% endblock %}
+{% block breadcrumb %}Tổng quan{% endblock %}
+{% block content %}
+<div class="overview">
+  {% url 'order-list' as orders_url %}
+  {% url 'overview' as overview_url %}
+  {% with query=period.query %}
+  <div class="page-heading overview-heading">
+    <div>
+      <h1>Tổng quan xưởng</h1>
+      <p class="overview-date">{% include 'workshop/icon.html' with name='calendar' only %}
+        {% if period.start %}
+          <span>Kỳ báo cáo <time datetime="{{ period.start|date:'Y-m-d' }}">{{ period.start|date:'d/m/Y' }}</time>{% if period.end != period.start %} – <time datetime="{{ period.end|date:'Y-m-d' }}">{{ period.end|date:'d/m/Y' }}</time>{% endif %}</span>
+        {% else %}
+          <span>Số liệu đến ngày <time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:'d/m/Y' }}</time></span>
+        {% endif %}
+      </p>
+    </div>
+    <div class="overview-actions">
+      <a class="button" href="{{ orders_url }}{% querystring query %}">Xem đơn hàng</a>
+      <a class="button primary" href="{% url 'order-create' %}">{% include 'workshop/icon.html' with name='plus' only %} Tạo đơn hàng</a>
+    </div>
+  </div>
+
+  {% include 'workshop/overview_period.html' %}
+  {% if not date_range.errors %}
+  <section class="overview-summary" aria-label="Chỉ số của xưởng">
+    <div class="panel overview-stat">
+      <div class="overview-stat-heading">
+        <span class="overview-icon income">{% include 'workshop/icon.html' with name='wallet' only %}</span>
+        <h2>Tiền đã thu</h2>
+      </div>
+      <strong class="overview-value">{{ received.total|vnd }}</strong>
+      {% if period.start %}<p class="muted">Theo ngày giao dịch</p>{% endif %}
+      <dl class="overview-breakdown">
+        <div><dt>Thu cọc</dt><dd>{{ received.deposits|vnd }}</dd></div>
+        <div><dt>Thu sau cọc</dt><dd>{{ received.settlements|vnd }}</dd></div>
+      </dl>
+    </div>
+    <div class="panel overview-stat">
+      <div class="overview-stat-heading">
+        <span class="overview-icon receivable">{% include 'workshop/icon.html' with name='receipt' only %}</span>
+        <h2>Còn phải thu</h2>
+      </div>
+      <strong class="overview-value">{{ outstanding.total|vnd }}</strong>
+      <p class="muted">{% if period.start %}Số dư hiện tại của {{ outstanding.count }} đơn nhận trong kỳ{% else %}{{ outstanding.count }} đơn đã chốt tổng tiền còn dư nợ{% endif %}</p>
+      <a class="text-link overview-link" href="{{ orders_url }}{% querystring query status='outstanding' %}">Xem công nợ {% include 'workshop/icon.html' with name='arrow' only %}</a>
+    </div>
+    <div class="panel overview-stat overview-stat-orders">
+      <div class="overview-stat-heading">
+        <span class="overview-icon orders">{% include 'workshop/icon.html' with name='orders' only %}</span>
+        <h2>Tổng đơn hàng</h2>
+      </div>
+      <strong class="overview-value">{{ total_orders }}</strong>
+      <p class="muted">{% if period.start %}Theo ngày tiếp nhận{% else %}Tất cả trạng thái{% endif %}</p>
+    </div>
+  </section>
+
+  {% include 'workshop/overview_receipts.html' %}
+
+  <div class="overview-grid">
+    <section class="panel overview-panel" aria-labelledby="overdue-heading">
+      <div class="overview-panel-header">
+        <div>
+          <h2 id="overdue-heading">Đơn trễ hẹn <span class="overview-alert{% if not overdue_count %} is-clear{% endif %}">{{ overdue_count }}</span></h2>
+          {% if overdue_count %}<p>Ưu tiên theo ngày hẹn cũ nhất</p>{% endif %}
+        </div>
+        <a class="text-link overview-link" href="{{ orders_url }}{% querystring query status='overdue' %}">Xem tất cả {% include 'workshop/icon.html' with name='arrow' only %}</a>
+      </div>
+      <ul class="overview-orders">
+        {% for order in overdue_orders %}
+        <li>
+          <a class="overview-order-row" href="{% url 'order-detail' order.pk %}">
+            <span class="overview-order-title">
+              <strong>{{ order.title }}</strong>
+              <small class="muted">{{ order.code }} · Hẹn {{ order.due_date|date:'d/m/Y' }}</small>
+            </span>
+            <span class="overview-order-meta">
+              <span class="badge {{ order.status }}">{{ order.get_status_display }}</span>
+              <small class="late-text overview-link">{% include 'workshop/icon.html' with name='clock' only %} Trễ {{ order.days_late }} ngày</small>
+            </span>
+            {% include 'workshop/icon.html' with name='arrow' class_name='overview-row-arrow' only %}
+          </a>
+        </li>
+        {% empty %}
+        <li class="overview-empty">
+          <span class="overview-icon income">{% include 'workshop/icon.html' with name='check' only %}</span>
+          <p>Không có đơn trễ hẹn.</p>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="panel overview-panel" aria-labelledby="state-heading">
+      <div class="overview-panel-header">
+        <div><h2 id="state-heading">Đơn theo trạng thái</h2><p>Số lượng trên tổng {{ total_orders }} đơn</p></div>
+      </div>
+      <ul class="overview-state">
+        {% for row in status_rows %}
+        <li>
+          <a href="{{ orders_url }}{% querystring query status=row.code %}" class="overview-state-line">
+            <span class="overview-state-label">{{ row.label }}</span>
+            <span class="overview-meter {{ row.code }}" aria-hidden="true"><span style="width: {% widthratio row.count total_orders 100 %}%"></span></span>
+            <strong>{{ row.count }}</strong>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  {% endif %}
+  {% endwith %}
+</div>
+{% endblock %}

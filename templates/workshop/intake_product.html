@@ -1,0 +1,9 @@
+<section class="panel padded stack intake-product" data-extra-product{% if item.DELETE.value %} hidden{% endif %}>
+  <div class="section-heading">
+    <h3>Sản phẩm bổ sung</h3>
+    <button class="button" type="button" data-remove-product>Bỏ dòng này</button>
+  </div>
+  <div hidden>{{ item.DELETE }}</div>
+  {{ item.non_field_errors }}
+  {% include 'workshop/intake_fields.html' with fields=item.product_fields %}
+</section>

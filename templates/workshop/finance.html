@@ -1,0 +1,37 @@
+{% load workshop_format %}
+<section class="order-record-section" id="record-finance" aria-labelledby="record-finance-heading">
+  <div class="order-record-content order-finance">
+    <h2 id="record-finance-heading">Thanh toán</h2>
+  <dl class="facts">
+    <div><dt>Báo giá</dt><dd>{{ order.quote_amount|vnd }}</dd></div>
+    <div><dt>Cọc yêu cầu</dt><dd>{{ order.required_deposit|vnd }}</dd></div>
+    <div><dt>Cọc đã nhận</dt><dd>{{ order.deposit_paid|vnd }}</dd></div>
+    {% if order.status == 'ready' or order.status == 'delivered' %}
+      <div><dt>Tổng tiền cuối</dt><dd>{{ order.final_amount|vnd }}</dd></div>
+      <div><dt>Tổng đã nhận</dt><dd>{{ order.total_paid|vnd }}</dd></div>
+      <div class="order-finance-balance"><dt>Còn phải thu</dt><dd>{{ order.balance|vnd }}</dd></div>
+    {% endif %}
+  </dl>
+  {% if order.payments.all %}
+  <div class="order-payment-log">
+    <h3>Giao dịch đã ghi nhận</h3>
+    <ul>
+    {% for payment in order.payments.all %}
+      <li><span>{{ payment.get_kind_display }}{% if payment.method %} · {{ payment.get_method_display }}{% endif %}</span><strong>{{ payment.amount|vnd }}</strong></li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% if order.status == 'design' %}
+  <div class="action-row">
+    {% if 'quote' in allowed_actions and not order.deposit_paid %}<a class="button" href="{% url 'order-action' order.pk 'quote' %}">{% if order.quote_amount %}Sửa báo giá{% else %}Lập báo giá{% endif %}</a>{% endif %}
+    {% if 'deposit' in allowed_actions and order.quote_amount and order.deposit_paid < order.quote_amount %}<a class="button" href="{% url 'order-action' order.pk 'deposit' %}">Ghi nhận cọc</a>{% endif %}
+  </div>
+  {% elif order.status == 'ready' %}
+  <div class="action-row">
+    {% if 'final-total' in allowed_actions and not order.final_paid %}<a class="button" href="{% url 'order-action' order.pk 'final-total' %}">Chốt tổng tiền</a>{% endif %}
+    {% if 'final-payment' in allowed_actions and order.balance > 0 %}<a class="button" href="{% url 'order-action' order.pk 'final-payment' %}">Ghi nhận thanh toán</a>{% endif %}
+  </div>
+  {% endif %}
+  </div>
+</section>

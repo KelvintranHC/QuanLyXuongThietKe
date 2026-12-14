@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Liên kết tra cứu · {{ order.code }}{% endblock %}
+{% block breadcrumb %}Đơn hàng / {{ order.code }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="back-link" href="{% url 'order-detail' order.pk %}">← {{ order.code }} · {{ order.title }}</a><h1>Liên kết tra cứu</h1></div></div>
+<section class="panel padded editor stack">
+  {% if private_url %}
+  <div class="notice success" role="status">Đã tạo liên kết. Sao chép để gửi riêng cho khách đặt đơn.</div>
+  <div class="form-field">
+    <label for="customer-link">Liên kết riêng của khách</label>
+    <input id="customer-link" type="text" value="{{ private_url }}" readonly autocomplete="off">
+    <div class="action-row"><button type="button" class="button" data-copy-input="customer-link">Sao chép liên kết</button><span role="status" class="muted" data-copy-status></span></div>
+  </div>
+  {% endif %}
+  {% if grant %}
+  <p>Liên kết có hiệu lực đến <strong>{{ grant.expires_at|date:'H:i d/m/Y' }}</strong>. Khách xác nhận bằng số điện thoại đặt hàng.</p>
+  {% if not private_url %}<p class="muted">Nếu cần gửi lại mà không còn giữ liên kết, hãy cấp liên kết mới.</p>{% endif %}
+  {% else %}
+  <p>Đơn này chưa có liên kết đang hoạt động. Sau khi nhận liên kết, khách xác nhận bằng số điện thoại đặt hàng.</p>
+  {% endif %}
+  <div class="action-row">
+    <form method="post"{% if grant %} data-confirm="Cấp liên kết mới sẽ vô hiệu hóa liên kết đã gửi. Tiếp tục?"{% endif %}>
+      {% csrf_token %}<button class="button primary" name="operation" value="issue">{% if grant %}Cấp liên kết mới{% else %}Tạo liên kết{% endif %}</button>
+    </form>
+    {% if grant %}
+    <form method="post" data-confirm="Thu hồi quyền tra cứu của khách cho đơn này?">
+      {% csrf_token %}<button class="button" name="operation" value="revoke">Thu hồi liên kết</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

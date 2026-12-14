@@ -1,0 +1,39 @@
+{% load workshop_format %}
+<section class="panel receipt-panel" aria-labelledby="receipt-heading">
+  <div class="overview-panel-header">
+    <div>
+      <h2 id="receipt-heading">Tiền đã thu theo ngày</h2>
+      <p>Gồm tiền cọc và các khoản thu sau cọc{% if receipt_days and not receipt_full_calendar %} · Chỉ hiển thị ngày có giao dịch{% endif %}</p>
+    </div>
+    {% if receipt_days %}<span class="receipt-peak">Cao nhất <strong>{{ receipt_peak|vnd }}</strong></span>{% endif %}
+  </div>
+  {% if receipt_days %}
+    <div class="receipt-scroll" tabindex="0" role="region" aria-label="Biểu đồ cột có thể cuộn ngang">
+      <div class="receipt-chart" aria-hidden="true">
+        {% for row in receipt_days %}
+        <div class="receipt-day" title="{{ row.day|date:'d/m/Y' }} · {{ row.total|vnd }}">
+          <span class="receipt-track">
+            {% if row.total %}<span class="receipt-bar" style="--receipt-height: {% widthratio row.total receipt_peak 1000 %}"></span>{% endif %}
+          </span>
+          <time datetime="{{ row.day|date:'Y-m-d' }}">{{ row.day|date:'d/m' }}</time>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <details class="receipt-details">
+      <summary class="text-link">Xem số liệu theo ngày</summary>
+      <div class="table-scroll receipt-data" tabindex="0" role="region" aria-label="Bảng tiền đã thu theo ngày">
+        <table>
+          <thead><tr><th scope="col">Ngày giao dịch</th><th scope="col">Tiền đã thu</th></tr></thead>
+          <tbody>
+            {% for row in receipt_days %}
+            <tr><th scope="row"><time datetime="{{ row.day|date:'Y-m-d' }}">{{ row.day|date:'d/m/Y' }}</time></th><td>{{ row.total|vnd }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  {% else %}
+    <p class="receipt-empty muted">Không có khoản thu trong kỳ này.</p>
+  {% endif %}
+</section>

@@ -1,0 +1,2 @@
+{% if first %}{% url 'order-product-image' order.pk 'mo-ta' as notes_image_url %}{% else %}{% url 'order-product-image' order.pk item.pk 'mo-ta' as notes_image_url %}{% endif %}
+<a class="text-link" href="{{ notes_image_url }}">Ảnh mô tả</a>

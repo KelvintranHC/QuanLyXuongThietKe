@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}{{ title }}{% endblock %}
+{% block content %}
+{% url 'order-list' as list_url %}
+{% url 'order-detail' order.pk as detail_url %}
+<div class="page-heading">
+  <div><a class="back-link" href="{{ detail_url|default:list_url }}">← Quay lại</a><h1>{{ title }}</h1></div>
+</div>
+<form class="intake stack" method="post" enctype="multipart/form-data" data-intake>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+  <div class="intake-columns">
+    <div class="stack">
+      <section class="panel padded stack">
+        <h2>Thông tin tiếp nhận</h2>
+        {% include 'workshop/intake_fields.html' with fields=form.intake_fields %}
+      </section>
+      {% if form.assignment_fields %}
+      <section class="panel padded stack"><h2>Phân công</h2>{% include 'workshop/intake_fields.html' with fields=form.assignment_fields %}</section>
+      {% endif %}
+      <section class="panel padded stack">
+        <div class="section-heading"><h2>Thông tin sản phẩm</h2></div>
+        <div data-primary-product>{% include 'workshop/intake_fields.html' with fields=form.product_fields %}</div>
+      </section>
+      {% if products is not None %}
+      {{ products.management_form }}
+      {{ products.non_form_errors }}
+      <div class="stack" data-products>
+        {% for item in products %}{% include 'workshop/intake_product.html' %}{% endfor %}
+      </div>
+      <template data-product-template>{% include 'workshop/intake_product.html' with item=products.empty_form %}</template>
+      <div><button class="button" type="button" data-add-product>＋ Thêm sản phẩm</button></div>
+      {% endif %}
+    </div>
+    <section class="panel padded stack intake-billing">
+      <h2>Giao nhận và thanh toán</h2>
+      {% if products is not None %}
+        <dl class="facts">
+          <div><dt>Tổng giá sản phẩm</dt><dd><output data-intake-total>—</output></dd></div>
+          <div><dt>Còn lại theo giá đã nhập</dt><dd><output data-intake-balance>—</output></dd></div>
+        </dl>
+      {% endif %}
+      {% for field in form.shipping_fields %}{% include 'workshop/intake_field.html' %}{% endfor %}
+      <div class="form-actions">
+        <a class="button" href="{{ detail_url|default:list_url }}">Hủy</a>
+        <button class="button primary">Lưu đơn hàng</button>
+      </div>
+    </section>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} · {{ order.code }}{% endblock %}
+{% block breadcrumb %}Đơn hàng / {{ order.code }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="back-link" href="{% url 'order-detail' order.pk %}">← {{ order.code }} · {{ order.title }}</a><h1>{{ title }}</h1></div></div>
+<form class="panel padded editor action-editor" method="post" enctype="multipart/form-data"{% if action == 'deliver' %} data-confirm="Xác nhận đã bàn giao đơn này?"{% endif %}>
+  {% csrf_token %}
+  {% include 'workshop/fields.html' %}
+  {% if not form.fields %}<p>Xác nhận thao tác cho đơn {{ order.code }}.</p>{% endif %}
+  <div class="form-actions"><a class="button" href="{% url 'order-detail' order.pk %}">Hủy</a><button class="button primary">{% if form.fields %}Lưu{% else %}Xác nhận{% endif %}</button></div>
+</form>
+{% endblock %}

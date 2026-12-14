@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}Quản trị / Tài khoản{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <a class="back-link" href="{% url 'management-list' %}">← Danh sách tài khoản</a>
+    <h1>{{ title }}</h1>
+    {% if account %}<p>{{ account.username }}</p>{% endif %}
+  </div>
+  {% if can_reset %}<a class="button" href="{% url 'management-password' account.pk %}">Đặt lại mật khẩu</a>{% endif %}
+</div>
+<form class="panel padded editor action-editor" method="post">
+  {% csrf_token %}
+  {% include 'workshop/fields.html' %}
+  <div class="form-actions">
+    <a class="button" href="{% url 'management-list' %}">Hủy</a>
+    <button class="button primary">Lưu</button>
+  </div>
+</form>
+{% endblock %}

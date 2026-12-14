@@ -1,0 +1,15 @@
+<div class="form-field{% if field.name == 'specifications' or field.name == 'customer_address' %} wide{% endif %}">
+  {% if field.field.widget.input_type == "checkbox" %}
+    <label class="check-field">{{ field }} {{ field.label }}</label>
+  {% else %}
+    {{ field.label_tag }}{{ field }}
+  {% endif %}
+  {% if field.name == 'catalog_image' %}
+    <figure class="product-preview" data-product-preview hidden>
+      <img alt="" width="80" height="80">
+      <figcaption aria-live="polite"></figcaption>
+    </figure>
+  {% endif %}
+  {{ field.errors }}
+  {% if field.help_text %}<div class="field-help muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+</div>

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Quản trị tài khoản{% endblock %}
+{% block breadcrumb %}Quản trị{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Quản trị tài khoản</h1><p>Quản lý quyền đăng nhập của nhân viên xưởng.</p></div>
+  <a class="button primary" href="{% url 'management-create' %}"><span aria-hidden="true">＋</span> Tạo tài khoản</a>
+</div>
+<section class="metrics account-metrics" aria-label="Tổng quan tài khoản">
+  <div class="metric"><span>Tổng tài khoản</span><strong>{{ counts.total }}</strong></div>
+  <a class="metric" href="{% url 'management-list' %}?state=active"><span>Được phép đăng nhập</span><strong>{{ counts.allowed }}</strong></a>
+  <a class="metric" href="{% url 'management-list' %}?state=inactive"><span>Đã khóa đăng nhập</span><strong>{{ counts.disabled }}</strong></a>
+</section>
+<section class="panel" aria-label="Danh sách tài khoản">
+  <form class="toolbar" method="get">
+    <div class="search-field">
+      <label class="sr-only" for="account-search">Tìm tài khoản</label><span aria-hidden="true">⌕</span>
+      <input id="account-search" name="q" value="{{ search }}" placeholder="Tìm theo tên hoặc tên đăng nhập…" type="search">
+    </div>
+    <label class="sr-only" for="account-state">Trạng thái</label>
+    <select id="account-state" name="state">
+      <option value="">Tất cả trạng thái</option>
+      <option value="active"{% if state == 'active' %} selected{% endif %}>Được phép đăng nhập</option>
+      <option value="inactive"{% if state == 'inactive' %} selected{% endif %}>Đã khóa đăng nhập</option>
+    </select>
+    <button class="button">Áp dụng</button>
+    {% if search or state %}<a class="text-link" href="{% url 'management-list' %}">Xóa lọc</a>{% endif %}
+  </form>
+  <div class="table-scroll">
+    <table class="orders-table account-table" role="table" aria-label="Tài khoản nội bộ">
+      <thead role="rowgroup"><tr role="row">
+        <th scope="col">Tài khoản</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th>
+        <th scope="col">Lần đăng nhập gần nhất</th><th scope="col"><span class="sr-only">Thao tác</span></th>
+      </tr></thead>
+      <tbody role="rowgroup">
+      {% for account in accounts %}
+        <tr role="row" data-account="{{ account.username }}">
+          <td role="cell"><strong>{{ account.get_full_name|default:account.username }}</strong><small>{{ account.username }}</small></td>
+          <td role="cell" data-label="Vai trò">{{ account.role_label }}</td>
+          <td role="cell" data-label="Trạng thái">{% if account.is_active %}<span class="badge approved">Hoạt động</span>{% else %}<span class="badge rejected">Đã khóa</span>{% endif %}</td>
+          <td role="cell" data-label="Đăng nhập gần nhất">{{ account.last_login|date:'d/m/Y H:i'|default:"Chưa đăng nhập" }}</td>
+          <td role="cell">{% if not account.is_staff and not account.is_superuser %}<a class="text-link" href="{% url 'management-edit' account.pk %}" aria-label="Sửa tài khoản {{ account.username }}">Sửa tài khoản</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr role="row"><td role="cell" colspan="5" class="empty">Không tìm thấy tài khoản phù hợp.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="table-footer">
+    <span>{% if accounts.paginator.count %}{{ accounts.start_index }}–{{ accounts.end_index }} / {% endif %}{{ accounts.paginator.count }} tài khoản</span>
+    {% if accounts.has_other_pages %}<nav aria-label="Phân trang" class="pager">
+      {% if accounts.has_previous %}<a class="button" href="?q={{ search|urlencode }}&amp;state={{ state|urlencode }}&amp;page={{ accounts.previous_page_number }}">Trước</a>{% endif %}
+      <span>Trang {{ accounts.number }} / {{ accounts.paginator.num_pages }}</span>
+      {% if accounts.has_next %}<a class="button" href="?q={{ search|urlencode }}&amp;state={{ state|urlencode }}&amp;page={{ accounts.next_page_number }}">Sau</a>{% endif %}
+    </nav>{% endif %}
+  </div>
+</section>
+{% endblock %}

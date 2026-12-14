@@ -1,0 +1,10 @@
+{% extends 'customer/base.html' %}
+{% block title %}Tra cứu không khả dụng{% endblock %}
+{% block layout %}customer-content customer-access{% endblock %}
+{% block content %}
+<section class="panel padded stack">
+  <h1>Tra cứu không khả dụng</h1>
+  <p class="muted">Hãy mở lại liên kết riêng đã được xưởng gửi hoặc liên hệ xưởng để nhận liên kết mới.</p>
+  <div class="action-row"><a class="button" href="{% url 'customer-access' %}">Về trang tra cứu</a></div>
+</section>
+{% endblock %}

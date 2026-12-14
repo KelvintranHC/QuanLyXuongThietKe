@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}Sản Phẩm{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{{ title }}</h1></div>
+<form method="post" enctype="multipart/form-data" class="panel padded action-editor">
+  {% csrf_token %}
+  {% include 'workshop/fields.html' %}
+  <div class="form-actions">
+    <a class="button" href="{% if images %}{% url 'catalog-image-list' %}{% else %}{% url 'type-list' %}{% endif %}">Hủy</a>
+    <button class="button primary">Lưu danh mục</button>
+  </div>
+</form>
+{% endblock %}

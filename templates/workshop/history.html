@@ -1,0 +1,12 @@
+<aside class="panel order-detail-history" id="record-history" aria-labelledby="record-history-heading">
+  <div class="order-record-content">
+    <h2 id="record-history-heading">Lịch sử</h2>
+    <ol class="timeline">
+      {% for event in events %}
+        <li><strong>{{ event.label }}</strong>{% if event.notes %}<p>{{ event.notes }}</p>{% endif %}<small>{{ event.created_at|date:'d/m/Y H:i' }} · {% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}Khách hàng{% endif %}</small></li>
+      {% empty %}
+        <li><strong>Đã tiếp nhận đơn</strong><small>{{ order.created_at|date:'d/m/Y H:i' }} · {{ order.created_by.get_full_name|default:order.created_by.username }}</small></li>
+      {% endfor %}
+    </ol>
+  </div>
+</aside>

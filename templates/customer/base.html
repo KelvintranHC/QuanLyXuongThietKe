@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}Tra cứu đơn hàng{% endblock %} · Xưởng Nét</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'workshop/app.css' %}?v=sticky-header">
+  <script src="{% static 'workshop/app.js' %}" defer></script>
+</head>
+<body class="customer-page">
+  <a class="skip" href="#main">Đến nội dung</a>
+  <header class="customer-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◇</span><span>Xưởng Nét<small>Trang sức theo yêu cầu</small></span></div>
+    {% if order %}<form method="post" action="{% url 'customer-exit' %}">{% csrf_token %}<button class="button">Thoát tra cứu</button></form>{% endif %}
+  </header>
+  <main id="main" class="{% block layout %}customer-content{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

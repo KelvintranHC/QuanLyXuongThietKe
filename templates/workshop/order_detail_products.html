@@ -1,0 +1,49 @@
+{% load workshop_format %}
+<section class="order-detail-products order-record-content" id="record-products" aria-labelledby="order-products-heading">
+  {% with items=order.products %}
+  <div class="section-heading order-products-heading">
+    <h2 id="order-products-heading">Sản phẩm đặt làm <span class="muted">({{ items|length }})</span></h2>
+    {% if show_business %}
+    <a class="button primary" href="{% url 'order-invoice' order.pk %}" target="_blank" rel="noopener">
+      {% include 'workshop/icon.html' with name='receipt' only %} Xem hóa đơn PDF
+    </a>
+    {% endif %}
+  </div>
+  <ul class="order-detail-product-list">
+    {% for item in items %}
+    <li>
+      <div class="order-detail-product-info">
+        <div class="section-heading">
+          <h3>{{ item.title }}</h3>
+          <span class="order-quantity">SL {{ item.quantity }}</span>
+        </div>
+        <dl class="order-product-facts">
+          <div><dt>Loại sản phẩm</dt><dd>{{ item.product_type_label }}</dd></div>
+          <div><dt>Chất liệu</dt><dd>{{ item.material|linebreaksbr }}</dd></div>
+          {% if item.color %}<div><dt>Màu sắc</dt><dd>{{ item.color }}</dd></div>{% endif %}
+          {% if show_business %}
+          <div><dt>Đơn giá</dt><dd>{{ item.unit_price|vnd }}</dd></div>
+          <div><dt>Thành tiền</dt><dd>{{ item.line_total|vnd }}</dd></div>
+          {% endif %}
+          {% if item.engraving %}<div><dt>Khắc tên</dt><dd>{{ item.engraving|linebreaksbr }}</dd></div>{% endif %}
+          {% if item.specifications %}<div class="order-specifications"><dt>Thông số và yêu cầu</dt><dd>{{ item.specifications|linebreaksbr }}</dd></div>{% endif %}
+        </dl>
+      </div>
+      {% if show_reference %}
+        {% if item.reference or item.description_image %}
+        <div class="order-product-media">
+          {% if item.reference %}
+          <figure>{% include 'workshop/order_product_photo.html' with first=forloop.first %}<figcaption>Ảnh sản phẩm</figcaption></figure>
+          {% endif %}
+          {% if item.description_image %}
+            {% if forloop.first %}{% url 'order-product-image' order.pk 'mo-ta' as notes_image_url %}{% else %}{% url 'order-product-image' order.pk item.pk 'mo-ta' as notes_image_url %}{% endif %}
+            <figure><a href="{{ notes_image_url }}"><img class="catalog-thumb" src="{{ notes_image_url }}" alt="Ảnh mô tả {{ item.title }}" width="88" height="88" loading="lazy"></a><figcaption>Ảnh mô tả</figcaption></figure>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endwith %}
+</section>

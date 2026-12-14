@@ -1,0 +1,63 @@
+{% extends 'customer/base.html' %}
+{% block title %}{{ order.code }} · Tra cứu đơn{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>{{ order.title }}</h1><p>{{ order.code }} · {{ order.product_type_label }}</p></div>
+  <span class="badge {{ order.status }}">{{ order.get_status_display }}</span>
+</div>
+<section class="panel padded stack" aria-labelledby="customer-progress">
+  <div class="section-heading"><h2 id="customer-progress">Tiến độ đơn hàng</h2></div>
+  {% include 'workshop/status_flow.html' %}
+  <dl class="facts">
+    <div><dt>Chất liệu</dt><dd>{{ order.material }}</dd></div>
+    <div><dt>Ngày hẹn</dt><dd>{{ order.due_date|date:'d/m/Y' }}</dd></div>
+    {% if order.delivered_at %}<div><dt>Đã bàn giao</dt><dd>{{ order.delivered_at|date:'d/m/Y' }}</dd></div>{% endif %}
+  </dl>
+  {% if progress_updates %}
+    <h3>Cập nhật chế tác</h3>
+    <ol class="timeline">
+      {% for update in progress_updates %}
+      <li><strong>{{ update.label }}</strong><small><time datetime="{{ update.created_at|date:'c' }}">{{ update.created_at|date:'H:i d/m/Y' }}</time></small></li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+</section>
+<section class="panel padded stack customer-design" aria-labelledby="customer-design">
+  <div class="section-heading"><h2 id="customer-design">Mẫu thiết kế</h2>
+    {% if version %}<span class="badge {{ version.decision }}">{{ version.get_decision_display }}</span>{% endif %}
+  </div>
+  {% if messages %}{% for message in messages %}{% if "customer-feedback" in message.tags %}<div class="notice success" role="status">{{ message }}</div>{% endif %}{% endfor %}{% endif %}
+  {{ form.non_field_errors }}
+  {{ form.version.errors }}
+  {{ form.decision.errors }}
+  {% if version %}
+    <div class="customer-design-grid">
+      <a class="customer-preview" href="{% url 'customer-design-image' order.pk version.pk %}">
+        <img src="{% url 'customer-design-image' order.pk version.pk %}" alt="Mẫu thiết kế V{{ version.number }}">
+      </a>
+      <div class="stack">
+        <div><h3>Phiên bản V{{ version.number }}</h3><p class="muted">Xưởng gửi ngày {{ version.shared_at|date:'d/m/Y' }}</p></div>
+        {% if waiting_for_update %}<p class="notice">Xưởng đang cập nhật mẫu. Bạn có thể xem lại phiên bản đã gửi.</p>{% endif %}
+        {% if version.reviewed_at %}
+          <p class="muted">Phản hồi đã ghi nhận lúc {{ version.reviewed_at|date:'H:i d/m/Y' }}.</p>
+          {% if version.review_note and not version.reviewed_by %}<p>{{ version.review_note|linebreaksbr }}</p>{% endif %}
+        {% endif %}
+        {% if can_review %}
+        <form class="stack" method="post" action="{% url 'customer-review' order.pk %}">
+          {% csrf_token %}{{ form.version }}
+          <div class="form-field">
+            <label for="{{ form.note.id_for_label }}">Ghi chú hoặc nội dung cần sửa</label>
+            {{ form.note }}{{ form.note.errors }}
+            <small class="muted">Vui lòng ghi rõ nội dung nếu cần chỉnh sửa.</small>
+          </div>
+          <div class="action-row">
+            <button class="button primary" name="decision" value="approved">Duyệt mẫu</button>
+            <button class="button" name="decision" value="rejected">Yêu cầu sửa</button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}<p class="muted">Xưởng chưa gửi mẫu cho đơn này.</p>{% endif %}
+</section>
+{% endblock %}

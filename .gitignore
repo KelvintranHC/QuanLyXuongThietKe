@@ -1,0 +1,7 @@
+.venv/
+.local/
+.env
+media/
+__pycache__/
+*.py[cod]
+.DS_Store
