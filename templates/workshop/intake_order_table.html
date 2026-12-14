@@ -8,6 +8,7 @@
         <th scope="col">Sản phẩm</th>
         <th scope="col">Trạng thái</th>
         <th scope="col">Lịch giao</th>
+        {% if user.is_staff %}<th scope="col" class="order-total">Tổng giá trị</th>{% endif %}
         {% if status == 'outstanding' %}<th scope="col" class="order-balance">Còn phải thu</th>{% endif %}
         <th scope="col" class="order-open"><span class="sr-only">Hồ sơ</span></th>
       </tr>
@@ -57,6 +58,14 @@
           <small>Nhận <time datetime="{{ order.received_date|date:'Y-m-d' }}">{{ order.received_date|date:'d/m/Y' }}</time></small>
           {% if order.overdue %}<small class="late-text">Trễ hẹn</small>{% endif %}
         </td>
+        {% if user.is_staff %}
+        <td role="cell" class="order-total">
+          <small>Tổng giá trị</small>
+          {% with amount=order.final_amount|default_if_none:order.quote_amount %}
+            {% if amount is not None %}<strong>{{ amount|vnd }}</strong>{% else %}<strong class="muted">Chưa báo giá</strong>{% endif %}
+          {% endwith %}
+        </td>
+        {% endif %}
         {% if status == 'outstanding' %}
         <td role="cell" class="order-balance"><small>Còn phải thu</small><strong>{{ order.outstanding_amount|vnd }}</strong></td>
         {% endif %}
@@ -67,7 +76,7 @@
         </td>
       </tr>
       {% empty %}
-      <tr class="order-empty-row" role="row"><td role="cell" colspan="{% if status == 'outstanding' %}7{% else %}6{% endif %}" class="order-list-empty">
+      <tr class="order-empty-row" role="row"><td role="cell" colspan="{% if status == 'outstanding' %}8{% elif user.is_staff %}7{% else %}6{% endif %}" class="order-list-empty">
         <span class="order-empty-icon">{% include 'workshop/icon.html' with name='orders' only %}</span>
         {% if has_filters %}
           <strong>Không tìm thấy đơn phù hợp</strong><p class="muted">Thử đổi từ khóa hoặc bộ lọc.</p>

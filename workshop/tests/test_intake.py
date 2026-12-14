@@ -74,6 +74,22 @@ class IntakeTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(Order.objects.exists())
 
+    def test_order_list_displays_the_final_total_or_the_quote(self):
+        self.assertEqual(self.post().status_code, 302)
+        order = Order.objects.get(title="Nhẫn Sao")
+        url = reverse("order-list")
+        self.assertContains(self.client.get(url), "Tổng giá trị")
+        self.assertContains(self.client.get(url), "350.000 ₫")
+
+        Order.objects.filter(pk=order.pk).update(final_amount=310_000)
+        page = self.client.get(url, {"status": "outstanding"})
+        self.assertContains(page, "310.000 ₫")
+        self.assertContains(page, "210.000 ₫")
+        self.assertNotContains(page, "350.000 ₫")
+
+        Order.objects.filter(pk=order.pk).update(final_amount=None, quote_amount=None)
+        self.assertContains(self.client.get(url), '<strong class="muted">Chưa báo giá</strong>', html=True)
+
     def test_order_list_searches_secondary_products_and_filters_by_type(self):
         self.assertEqual(self.post().status_code, 302)
         order = Order.objects.get(title="Nhẫn Sao")
