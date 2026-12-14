@@ -14,7 +14,7 @@ export default defineConfig({
     compatibilityDate: "2026-12-14",
     env: {
       XUONG_ORIGIN: bindings.vpcService({ id: serviceId }),
-      XUONG_PUBLIC_HOST: publicHost,
+      XUONG_PUBLIC_HOST: bindings.text(publicHost),
     },
   },
 });
