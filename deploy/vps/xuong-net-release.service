@@ -1,0 +1,11 @@
+[Unit]
+Description=Cập nhật Xưởng Nét từ GitHub
+After=network-online.target docker.service mysql.service
+Wants=network-online.target
+Requires=docker.service mysql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xuong-net-release
+TimeoutStartSec=30min
+UMask=0077
