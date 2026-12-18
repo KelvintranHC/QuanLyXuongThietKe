@@ -1,3 +1,59 @@
+const orderDialog = document.querySelector('[data-order-dialog]');
+
+if (orderDialog && typeof orderDialog.showModal === 'function') {
+  const body = orderDialog.querySelector('.order-preview-body');
+  const status = orderDialog.querySelector('[data-order-preview-status]');
+  const fallback = orderDialog.querySelector('[data-order-preview-fallback]');
+  const content = orderDialog.querySelector('[data-order-preview-content]');
+  let opener;
+  let request;
+
+  document.addEventListener('click', async (event) => {
+    const link = event.target.closest('a[data-order-preview]');
+    if (!link || orderDialog.open || event.defaultPrevented || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const url = new URL(link.href);
+    if (url.origin !== window.location.origin) return;
+    event.preventDefault();
+
+    opener = link;
+    request = new AbortController();
+    const { signal } = request;
+    content.replaceChildren();
+    status.hidden = false;
+    status.textContent = 'Đang tải đơn hàng…';
+    fallback.hidden = true;
+    fallback.href = link.href;
+    orderDialog.showModal();
+    body.scrollTop = 0;
+
+    url.searchParams.set('preview', '1');
+    try {
+      const response = await fetch(url, { signal, cache: 'no-store' });
+      if (!response.ok || response.redirected) throw new Error('Order preview unavailable');
+      const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const detail = page.querySelector('article.order-detail');
+      if (!detail) throw new Error('Order details missing');
+      if (signal.aborted) return;
+
+      content.replaceChildren(detail);
+      status.hidden = true;
+    } catch {
+      if (signal.aborted) return;
+      status.textContent = 'Chưa tải được đơn hàng.';
+      fallback.hidden = false;
+    }
+  });
+
+  orderDialog.addEventListener('close', () => {
+    if (orderDialog.open) return;
+    request?.abort();
+    content.replaceChildren();
+    opener?.focus();
+  });
+}
+
 document.querySelectorAll('[data-confirm]').forEach((form) => {
   form.addEventListener('submit', (event) => {
     if (!window.confirm(form.dataset.confirm)) {

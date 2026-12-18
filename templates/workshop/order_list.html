@@ -76,7 +76,7 @@
       <tbody role="rowgroup">
       {% for order in orders %}
         <tr role="row">
-          <td role="cell"><a class="order-link" href="{% url 'order-detail' order.pk %}">{{ order.title }}</a><small>{{ order.code }} · {{ order.product_type_label }}</small></td>
+          <td role="cell"><a class="order-link" href="{% url 'order-detail' order.pk %}" data-order-preview>{{ order.title }}</a><small>{{ order.code }} · {{ order.product_type_label }}</small></td>
           <td role="cell" data-label="{% if show_customer %}Khách hàng{% else %}Chất liệu{% endif %}">{% if show_customer %}{{ order.customer_name }}<small>{{ order.phone }}</small>{% else %}{{ order.material }}{% endif %}</td>
           <td role="cell" data-label="Trạng thái"><span class="badge {{ order.status }}">{{ order.get_status_display }}</span></td>
           <td role="cell" data-label="{% if my_queue %}Công việc{% else %}Phụ trách{% endif %}">{% if my_queue %}{% include "workshop/work_description.html" %}{% elif order.assignee %}{{ order.assignee.get_full_name|default:order.assignee.username }}{% else %}<span class="muted">Chưa phân công</span>{% endif %}</td>
@@ -85,7 +85,7 @@
           {% else %}
             <td role="cell" data-label="Hẹn giao">{{ order.due_date|date:'d/m/Y' }}{% if order.overdue %}<small class="late-text">Trễ hẹn</small>{% endif %}</td>
           {% endif %}
-          <td role="cell"><a class="arrow-link" href="{% url 'order-detail' order.pk %}" aria-label="Mở {{ order.code }}">→</a></td>
+          <td role="cell"><a class="arrow-link" href="{% url 'order-detail' order.pk %}" data-order-preview aria-label="Mở {{ order.code }}">→</a></td>
         </tr>
       {% empty %}
         <tr role="row"><td colspan="6" class="empty">{% if has_filters %}Không tìm thấy đơn phù hợp.{% elif my_queue %}Bạn chưa có đơn đang xử lý.{% else %}Chưa có đơn hàng. {% if can_create %}<a class="text-link" href="{% url 'order-create' %}">Tạo đơn đầu tiên</a>{% endif %}{% endif %}</td></tr>
@@ -107,4 +107,5 @@
 </section>
 {% endwith %}
 </div>
+{% include 'workshop/order_preview.html' %}
 {% endblock %}

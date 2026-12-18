@@ -44,6 +44,27 @@ class OrderTests(TestCase):
         response = self.client.post(reverse("order-create"), {**self.payload, "customer_name": ""})
         self.assertFormError(response.context["form"], "customer_name", "Trường này là bắt buộc.")
 
+    def test_order_preview_uses_the_same_details_and_access_rules(self):
+        self.client.force_login(self.manager)
+        order = self.client.post(reverse("order-create"), self.payload, follow=True).context["order"]
+        detail_url = reverse("order-detail", args=[order.pk])
+        listing = self.client.get(reverse("order-list"))
+        self.assertContains(listing, f'href="{detail_url}" data-order-preview')
+        self.assertContains(listing, "data-order-dialog")
+
+        preview = self.client.get(detail_url, {"preview": "1"})
+        self.assertTemplateUsed(preview, "workshop/order_detail_content.html")
+        self.assertTemplateNotUsed(preview, "base.html")
+        self.assertContains(preview, order.title)
+        self.assertNotContains(preview, "order-detail-back")
+        self.assertIn("no-store", preview.headers["Cache-Control"])
+        self.assertContains(self.client.get(detail_url), "order-detail-back")
+
+        unassigned = get_user_model().objects.create_user("unassigned")
+        set_role(unassigned, Role.PRODUCTION)
+        self.client.force_login(unassigned)
+        self.assertEqual(self.client.get(detail_url, {"preview": "1"}).status_code, 404)
+
     def test_only_manager_can_change_assignment(self):
         self.client.force_login(self.worker)
         order = self.client.post(reverse("order-create"), self.payload, follow=True).context["order"]

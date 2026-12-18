@@ -18,7 +18,7 @@
       {% url 'order-detail' order.pk as order_url %}
       <tr class="intake-order-row{% if order.overdue %} is-overdue{% endif %}" role="row">
         <th scope="row" class="order-number">
-          <a class="text-link" href="{{ order_url }}">{{ order.code }}</a>
+          <a class="text-link" href="{{ order_url }}" data-order-preview>{{ order.code }}</a>
           {% if order.needs_attention %}<small class="order-attention">Cần chú ý</small>{% endif %}
         </th>
         <td role="cell" class="order-customer">
@@ -70,7 +70,7 @@
         <td role="cell" class="order-balance"><small>Còn phải thu</small><strong>{{ order.outstanding_amount|vnd }}</strong></td>
         {% endif %}
         <td role="cell" class="order-open">
-          <a class="order-open-link" href="{{ order_url }}" aria-label="Mở hồ sơ {{ order.code }}">
+          <a class="order-open-link" href="{{ order_url }}" data-order-preview aria-label="Mở hồ sơ {{ order.code }}">
             <span>Mở hồ sơ</span>{% include 'workshop/icon.html' with name='arrow' only %}
           </a>
         </td>

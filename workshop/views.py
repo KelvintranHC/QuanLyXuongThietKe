@@ -11,6 +11,7 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .access import Role, image_response, manager_required, role_for, scoped_orders
@@ -221,6 +222,7 @@ def order_assignment(request, pk):
 
 
 @login_required
+@never_cache
 def order_detail(request, pk):
     role = role_for(request.user)
     queryset = Order.objects.select_related(
@@ -248,9 +250,11 @@ def order_detail(request, pk):
             ("final-payment", "Ghi nhận thanh toán", (order.balance or 0) > 0),
         )
         finance_actions = [(action, label) for action, label, enabled in candidates if enabled and action in allowed_actions]
-    return render(request, "workshop/order_detail.html", {
+    preview = request.GET.get("preview") == "1"
+    template = "workshop/order_detail_content.html" if preview else "workshop/order_detail.html"
+    return render(request, template, {
         "order": order, "versions": versions, "events": events, "steps": Order.Status.choices,
-        "show_business": show_business,
+        "show_business": show_business, "preview": preview,
         "can_cancel": request.user.is_staff and order.status == Order.Status.WAITING and not order.total_paid,
         "allowed_actions": allowed_actions, "finance_actions": finance_actions,
     })

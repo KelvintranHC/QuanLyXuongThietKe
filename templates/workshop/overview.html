@@ -72,7 +72,7 @@
       <ul class="overview-orders">
         {% for order in overdue_orders %}
         <li>
-          <a class="overview-order-row" href="{% url 'order-detail' order.pk %}">
+          <a class="overview-order-row" href="{% url 'order-detail' order.pk %}" data-order-preview>
             <span class="overview-order-title">
               <strong>{{ order.title }}</strong>
               <small class="muted">{{ order.code }} · Hẹn {{ order.due_date|date:'d/m/Y' }}</small>
@@ -113,4 +113,5 @@
   {% endif %}
   {% endwith %}
 </div>
+{% include 'workshop/order_preview.html' %}
 {% endblock %}
