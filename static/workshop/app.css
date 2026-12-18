@@ -44,7 +44,8 @@ small { font-size: .82rem; }
 .sidebar .brand { margin: 0 8px 30px; }
 .brand small { display: block; color: var(--muted); font-size: 11px; font-weight: 560; letter-spacing: 0; margin-top: 5px; }
 .brand-mark { display: grid; width: 40px; height: 40px; place-items: center; flex: none; border-radius: var(--radius); background: var(--primary); color: white; font-size: 30px; font-weight: 450; }
-.sidebar nav { display: grid; gap: 5px; }
+.sidebar nav { display: grid; gap: 5px; overflow-y: auto; padding: 3px; }
+.nav-administration { display: grid; gap: 5px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 3px; }
 .nav-link { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 7px; font-weight: 600; color: var(--muted); }
 .ui-icon { display: inline-block; width: 20px; height: 20px; flex: none; vertical-align: middle; }
 .nav-link .ui-icon { width: 18px; height: 18px; }
@@ -149,16 +150,16 @@ input::placeholder { color: var(--muted); }
 }
 @media (max-width: 720px) {
   .workspace { display: block; }
-  .sidebar { z-index: 3; height: auto; max-height: 45dvh; overflow-y: auto; padding: 10px 14px; flex-direction: row; align-items: center; gap: 12px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .sidebar { z-index: 3; height: auto; padding: 8px 14px 4px; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 12px; border-right: 0; border-bottom: 1px solid var(--border); }
   html:has(.topbar) { scroll-padding-top: min(180px, 45dvh); }
   .sidebar .brand { margin: 0; font-size: 15px; }
   .brand-mark { width: 32px; height: 32px; font-size: 23px; }
   .sidebar .brand small, .sidebar .identity strong, .sidebar .identity small, .sidebar .avatar, .topbar { display: none; }
-  .sidebar nav { display: flex; gap: 4px; margin-left: auto; }
-  .nav-link { padding: 0 7px; min-height: 44px; }
-  .nav-link { gap: 5px; }
+  .sidebar nav { display: flex; gap: 4px; order: 3; flex: 0 1 100%; min-width: 0; overflow-x: auto; }
+  .nav-link { padding: 0 8px; min-height: 44px; gap: 5px; white-space: nowrap; }
+  .nav-administration { display: flex; gap: 4px; border-top: 0; border-left: 1px solid var(--border); margin: 0 0 0 4px; padding: 0 0 0 4px; }
   .nav-link .ui-icon { width: 16px; height: 16px; }
-  .identity { padding: 0; display: block; border: 0; margin: 0; }
+  .identity { padding: 0; display: block; border: 0; margin: 0 0 0 auto; }
   .icon-button { height: 44px; }
   .content { padding: 18px 14px; }
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -257,11 +258,6 @@ input::placeholder { color: var(--muted); }
   .account-table tbody td:last-child:not(.empty) { grid-column: 1 / -1; grid-row: auto; }
   .account-table tbody td.empty { grid-column: 1 / -1; }
 }
-@media (max-width: 560px) {
-  .manager-sidebar { flex-wrap: wrap; }
-  .manager-sidebar .identity { margin-left: auto; }
-  .manager-sidebar nav { order: 3; flex-basis: 100%; margin-left: 0; }
-}
 .customer-header { max-width: 1040px; min-height: 77px; margin: auto; padding: 14px 26px; display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .customer-content { max-width: 940px; margin: auto; padding: 34px 26px; }
 .customer-access { max-width: 530px; padding-top: clamp(32px, 8vh, 84px); }
@@ -327,9 +323,6 @@ input::placeholder { color: var(--muted); }
 }
 .badge.cancelled { background: var(--danger-bg); color: var(--danger); }
 @media (max-width: 720px) {
-  .sidebar:has(.lookup-nav-link) { flex-wrap: wrap; }
-  .sidebar:has(.lookup-nav-link) nav { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; margin: 0; }
-  .sidebar:has(.lookup-nav-link) .identity { margin-left: auto; }
   .orders-toolbar, .catalog-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .orders-toolbar .search-field, .catalog-toolbar .search-field { grid-column: 1 / -1; }
   .orders-toolbar select, .catalog-toolbar select { width: 100%; }
@@ -681,7 +674,51 @@ html:has(.order-preview[open]) { overflow: hidden; }
   overflow: auto;
   overscroll-behavior: contain;
 }
+.client-panel { overflow: hidden; }
+.client-panel-heading { padding: 16px 18px; }
+.client-table { width: 100%; border-collapse: collapse; text-align: left; }
+.client-table :is(th, td) {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.client-table th { background: var(--background); color: var(--muted); font-size: .82rem; }
+.client-table tr:hover td { background: var(--row-hover); }
+.client-table td > small { display: block; color: var(--muted); }
+.client-table td strong { font-variant-numeric: tabular-nums; }
+.client-name { display: inline-block; margin-block: 2px; }
+.client-profile-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: clamp(14px, 3vw, 24px);
+  margin-bottom: 14px;
+}
+.client-profile-heading .avatar { width: 48px; height: 48px; font-size: 1.26rem; }
+.client-profile-heading h1 { overflow-wrap: anywhere; }
+.client-contact { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 5px; color: var(--muted); overflow-wrap: anywhere; }
+.client-spent { color: var(--success); background: var(--success-bg); }
+.client-metrics strong { font-size: clamp(1.16rem, 2.1vw, 1.65rem); overflow-wrap: anywhere; }
+.client-products { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.client-products li { display: flex; gap: 6px; }
+.client-products small { color: var(--muted); }
 @media (max-width: 720px) {
   .order-preview { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
   .order-preview-header .button { min-height: 44px; }
+  .client-panel-heading { padding: 13px; }
+  .client-table :is(tbody, tr, td) { display: block; }
+  .client-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .client-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
+    padding: 10px 13px;
+    border-top: 1px solid var(--border);
+  }
+  .client-table td { padding: 0; border: 0; }
+  .client-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: .78rem; }
+  .client-table td:first-child, .client-orders td:nth-child(2), .client-table td.empty { grid-column: 1 / -1; }
+  .client-name { padding-block: 6px; }
 }

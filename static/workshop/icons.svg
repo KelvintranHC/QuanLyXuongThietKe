@@ -25,6 +25,9 @@
   <symbol id="users" viewBox="0 0 24 24">
     <circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>
   </symbol>
+  <symbol id="contact" viewBox="0 0 24 24">
+    <rect x="4" y="4" width="17" height="16" rx="2"/><path d="M3 8h2m-2 8h2M9 17a3 3 0 0 1 6 0"/><circle cx="12" cy="10" r="2.5"/>
+  </symbol>
   <symbol id="tasks" viewBox="0 0 24 24">
     <rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2m-6 8 2 2 4-5"/>
   </symbol>

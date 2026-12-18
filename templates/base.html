@@ -5,38 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Đơn hàng{% endblock %} · Thời Trang Bespoke</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="{% static 'workshop/app.css' %}?v=order-preview">
+  <link rel="stylesheet" href="{% static 'workshop/app.css' %}?v=client-directory">
   <script src="{% static 'workshop/app.js' %}?v=order-preview" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
 <a class="skip" href="#main">Đến nội dung</a>
 {% if user.is_authenticated %}
 <div class="workspace">
-  <aside class="sidebar{% if user.is_staff %} manager-sidebar{% endif %}">
+  <aside class="sidebar">
     <a class="brand" href="{% if user.is_staff %}{% url 'order-list' %}{% else %}{% url 'my-work' %}{% endif %}"><span class="brand-mark" aria-hidden="true">◇</span><span>Thời Trang Bespoke<small>Quản lý chế tác</small></span></a>
+    {% account_role user as sidebar_role %}
+    {% with current=request.resolver_match.url_name %}
     <nav aria-label="Điều hướng chính">
       {% if user.is_staff %}
-      {% with section=request.resolver_match.url_name|slice:":11" %}
-      <a class="nav-link{% if request.resolver_match.url_name == 'overview' %} active{% endif %}" href="{% url 'overview' %}"{% if request.resolver_match.url_name == 'overview' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='dashboard' only %} Tổng quan</a>
-      <a class="nav-link{% if section != 'management-' and section|slice:':5' != 'type-' and section|slice:':8' != 'catalog-' and request.resolver_match.url_name != 'overview' and request.resolver_match.url_name != 'order-lookup-share' %} active{% endif %}" href="{% url 'order-list' %}"{% if request.resolver_match.url_name == 'order-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='orders' only %} Đơn hàng</a>
-      <a class="nav-link{% if section == 'management-' and request.resolver_match.url_name != 'management-audit' %} active{% endif %}" href="{% url 'management-list' %}"{% if request.resolver_match.url_name == 'management-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='users' only %} Quản trị</a>
-      <a class="nav-link{% if request.resolver_match.url_name == 'management-audit' %} active{% endif %}" href="{% url 'management-audit' %}"{% if request.resolver_match.url_name == 'management-audit' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='clock' only %} Nhật ký hoạt động</a>
-      {% endwith %}
+      <a class="nav-link{% if current == 'overview' %} active{% endif %}" href="{% url 'overview' %}"{% if current == 'overview' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='dashboard' only %} Tổng quan</a>
+      <a class="nav-link{% if current|slice:':6' == 'order-' and current != 'order-lookup-share' or current == 'customer-share' %} active{% endif %}" href="{% url 'order-list' %}"{% if current == 'order-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='orders' only %} Đơn hàng</a>
       {% else %}
-      <a class="nav-link{% if request.resolver_match.url_name != 'order-lookup-share' %} active{% endif %}" href="{% url 'my-work' %}"{% if request.resolver_match.url_name == 'my-work' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='tasks' only %} Việc của tôi</a>
+      <a class="nav-link{% if current == 'my-work' or current|slice:':6' == 'order-' and current != 'order-lookup-share' or current == 'customer-share' %} active{% endif %}" href="{% url 'my-work' %}"{% if current == 'my-work' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='tasks' only %} Việc của tôi</a>
       {% endif %}
-      <a class="nav-link lookup-nav-link{% if request.resolver_match.url_name == 'order-lookup-share' %} active{% endif %}" href="{% url 'order-lookup-share' %}"{% if request.resolver_match.url_name == 'order-lookup-share' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='search' only %} Tra cứu đơn hàng</a>
-      {% account_role user as sidebar_role %}
       {% if user.is_staff or sidebar_role == 'Kinh doanh' %}
-        {% with current=request.resolver_match.url_name %}
+        <a class="nav-link{% if current|slice:':7' == 'client-' %} active{% endif %}" href="{% url 'client-list' %}"{% if current == 'client-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='contact' only %} Khách hàng</a>
         <details class="catalog-nav"{% if current|slice:':5' == 'type-' or current|slice:':8' == 'catalog-' %} open{% endif %}>
           <summary class="nav-link{% if current|slice:':5' == 'type-' or current|slice:':8' == 'catalog-' %} active{% endif %}">{% include 'workshop/icon.html' with name='product' only %} Sản Phẩm {% include 'workshop/icon.html' with name='chevron' class_name='nav-chevron' only %}</summary>
           <a class="nav-link{% if current|slice:':5' == 'type-' %} active{% endif %}" href="{% url 'type-list' %}"{% if current == 'type-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='category' only %} Loại sản phẩm</a>
           <a class="nav-link{% if current|slice:':8' == 'catalog-' %} active{% endif %}" href="{% url 'catalog-image-list' %}"{% if current == 'catalog-image-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='image' only %} Hình ảnh sản phẩm</a>
         </details>
-        {% endwith %}
+      {% endif %}
+      <a class="nav-link{% if current == 'order-lookup-share' %} active{% endif %}" href="{% url 'order-lookup-share' %}"{% if current == 'order-lookup-share' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='search' only %} Tra cứu đơn hàng</a>
+      {% if user.is_staff %}
+      <div class="nav-administration">
+        <a class="nav-link{% if current|slice:':11' == 'management-' and current != 'management-audit' %} active{% endif %}" href="{% url 'management-list' %}"{% if current == 'management-list' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='users' only %} Quản trị</a>
+        <a class="nav-link{% if current == 'management-audit' %} active{% endif %}" href="{% url 'management-audit' %}"{% if current == 'management-audit' %} aria-current="page"{% endif %}>{% include 'workshop/icon.html' with name='clock' only %} Nhật ký hoạt động</a>
+      </div>
       {% endif %}
     </nav>
+    {% endwith %}
     <div class="identity">
       <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
       <div><strong>{{ user.get_full_name|default:user.username }}</strong><small>{% account_role user %}</small></div>

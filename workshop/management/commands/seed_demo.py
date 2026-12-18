@@ -26,19 +26,6 @@ DEMO_CATALOG = (
     (Order.Kind.OTHER, "Trâm cài hoa bạc", "Trâm bạc dáng hoa nhiều cánh.", "tram-cai-hoa-bac.jpg"),
     (Order.Kind.OTHER, "Lắc chân ngôi sao", "Dây mảnh đính mặt ngôi sao.", "lac-chan-sao.jpg"),
 )
-DEMO_ORDERS = (
-    ("Nhẫn Ánh Trăng", "Mai Ngọc Linh", Order.Kind.RING, "Vàng 18K", "Ni 12, ổ đá thấp.", 8, "intake"),
-    ("Dây chuyền Giọt Sương", "Đỗ Hà Vy", Order.Kind.NECKLACE, "Bạc 925", "Dây dài 42 cm.", 6, "quoted"),
-    ("Nhẫn Hổ Phách", "Phạm Minh Thư", Order.Kind.RING, "Vàng 18K", "Ni 13, nhẫn dáng thanh.", 2, "design"),
-    ("Vòng tay Mộc", "Võ Quỳnh An", Order.Kind.BRACELET, "Bạc 925", "Chiều dài 16 cm.", -2, "making"),
-    ("Bông tai Cánh Mai", "Lê Bảo Châu", Order.Kind.EARRINGS, "Vàng 14K", "Chốt vặn, bề mặt mờ.", 4, "review"),
-    ("Dây chuyền Sao Khuya", "Nguyễn Hải Yến", Order.Kind.NECKLACE, "Vàng 18K", "Dây dài 44 cm.", 1, "ready"),
-    ("Nhẫn Cát Mịn", "Trần Gia Hân", Order.Kind.RING, "Vàng 18K", "Ni 11, đánh bóng.", -3, "delivered"),
-    ("Vòng tay Tơ Nắng", "Phan Yến Nhi", Order.Kind.BRACELET, "Bạc 925", "Mặt dài 16 mm.", 10, "intake"),
-    ("Nhẫn Lam Ngọc", "Đinh Linh Giang", Order.Kind.RING, "Vàng 18K", "Ni 12, mẫu mới chờ duyệt.", 6, "design"),
-    ("Vòng tay Lá Non", "Lâm Vân Anh", Order.Kind.BRACELET, "Bạc 925", "Vòng kín 16 cm.", 3, "making"),
-    ("Bông tai Trăng Non", "Bùi Nhã Phương", Order.Kind.EARRINGS, "Vàng 14K", "Chốt vặn, mặt trơn.", 4, "ready"),
-)
 
 
 class Command(BaseCommand):
@@ -54,52 +41,26 @@ class Command(BaseCommand):
         maker = self.create_account("chetac-demo", "Lê Hoàng", "Nam", role=Role.PRODUCTION)
         demo_folder = settings.BASE_DIR / "static" / "workshop" / "demo"
         catalog_added = self.seed_catalog(demo_folder)
-        photo = demo_folder / "nhan-vang.jpg"
-        created = 0
-        for idx, (title, customer, kind, material, specs, days, target) in enumerate(DEMO_ORDERS, start=1):
-            order, is_new = Order.objects.get_or_create(
-                created_by=manager, title=title, phone=f"09000000{idx:02d}",
-                defaults={
-                    "customer_name": customer, "kind": kind, "material": material,
-                    "specifications": specs, "due_date": timezone.localdate() + timedelta(days=days),
-                    "assignee": employee if target != "intake" else None,
-                    "craftsperson": maker if target != "intake" else None,
-                },
-            )
-            if not is_new:
-                continue
-            created += 1
+        order, created = Order.objects.get_or_create(
+            created_by=manager, title="Vòng tay Mộc", phone="0900000004",
+            defaults={
+                "customer_name": "Võ Quỳnh An", "kind": Order.Kind.BRACELET,
+                "material": "Bạc 925", "specifications": "Chiều dài 16 cm.",
+                "due_date": timezone.localdate() + timedelta(days=7),
+                "assignee": employee, "craftsperson": maker,
+            },
+        )
+        if created:
             workflow.log_event(order, manager, "Đã tiếp nhận đơn")
-            if idx == 1:
-                with photo.open("rb") as source:
-                    order.reference.save("nhan-vang.jpg", File(source))
-            if target == "intake":
-                continue
-            price = 3_000_000 + idx * 250_000
-            workflow.set_quote(order, employee, price)
-            if target == "quoted":
-                continue
-            workflow.record_deposit(order, employee, price // 5, uuid4())
-            if kind == Order.Kind.RING:
-                with photo.open("rb") as source:
-                    workflow.add_design(order, maker, File(source, name="nhan-vang.jpg"), "Ảnh mẫu thảo luận")
-            else:
-                workflow.add_design(order, maker, self.demo_sketch(kind), "Đã đối chiếu bản vẽ tại xưởng.")
-            if target == "design":
-                continue
+            workflow.set_quote(order, employee, 4_000_000)
+            workflow.record_deposit(order, employee, 800_000, uuid4())
+            workflow.add_design(order, maker, self.demo_sketch(), "Đã đối chiếu bản vẽ tại xưởng.")
             workflow.review_design(order, employee, order.current_design.pk,
                                    DesignVersion.Decision.APPROVED, "Đã xác nhận mẫu qua điện thoại.")
             workflow.accept_order(order, maker)
             workflow.log_progress(order, maker, "shaping", "Đã kiểm kích thước.")
-            if target in ("making", "review"):
-                continue
-            workflow.finish_order(order, maker)
-            workflow.set_final_amount(order, employee, price + 100_000)
-            if target == "delivered":
-                workflow.record_final_payment(order, employee, order.balance, uuid4())
-                workflow.deliver_order(order, employee, Order.Delivery.PICKUP, "Đã nhận tại xưởng.")
         self.stdout.write(self.style.SUCCESS(
-            f"Đã thêm {created} đơn và {catalog_added} mẫu sản phẩm demo. "
+            f"Đã thêm {int(created)} đơn và {catalog_added} mẫu sản phẩm demo. "
             "Tài khoản: quanly-demo, nhanvien-demo, thietke-demo và chetac-demo."
         ))
 
@@ -129,7 +90,7 @@ class Command(BaseCommand):
         return user
 
     @staticmethod
-    def demo_sketch(kind):
+    def demo_sketch():
         from io import BytesIO
 
         from django.core.files.base import ContentFile
@@ -138,16 +99,7 @@ class Command(BaseCommand):
         image = Image.new("RGB", (640, 460), "#f8f4ea")
         draw = ImageDraw.Draw(image)
         metal = "#806e4b"
-        if kind == Order.Kind.NECKLACE:
-            draw.arc((135, 40, 505, 360), 16, 164, fill=metal, width=8)
-            draw.polygon([(320, 340), (341, 378), (320, 402), (299, 378)], outline=metal, width=5)
-        elif kind == Order.Kind.BRACELET:
-            draw.ellipse((125, 130, 515, 330), outline=metal, width=10)
-            draw.rounded_rectangle((290, 296, 350, 330), radius=8, fill="#c09d5d")
-        else:
-            for x in (250, 390):
-                draw.arc((x - 22, 122, x + 22, 188), 180, 355, fill=metal, width=5)
-                draw.ellipse((x - 33, 178, x + 33, 278), outline=metal, width=8)
+        draw.ellipse((125, 130, 515, 330), outline="#806e4b", width=10)
         output = BytesIO()
         image.save(output, format="PNG")
         return ContentFile(output.getvalue(), name="phac-thao.png")

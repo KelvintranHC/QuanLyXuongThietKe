@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load workshop_format %}
+{% block title %}{{ contact.customer_name }} · Khách hàng{% endblock %}
+{% block breadcrumb %}Khách hàng / Hồ sơ{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'client-list' %}">← Danh sách khách hàng</a>
+<header class="panel client-profile-heading">
+  <span class="avatar" aria-hidden="true">{{ contact.customer_name|first|upper }}</span>
+  <div>
+    <h1>{{ contact.customer_name }}</h1>
+    <div class="client-contact">
+      {% if contact.phone %}<a class="text-link" href="tel:{{ contact.phone }}">{{ contact.phone }}</a>{% endif %}
+      {% if contact.customer_address %}<span>{{ contact.customer_address }}</span>{% endif %}
+    </div>
+  </div>
+</header>
+<div class="metrics client-metrics" role="group" aria-label="Chi tiêu và đơn hàng">
+  <div class="metric client-spent"><span>Đã chi</span><strong>{{ spent|vnd }}</strong></div>
+  <div class="metric"><span>Còn phải thu</span><strong>{{ outstanding|vnd }}</strong></div>
+  <div class="metric"><span>Tất cả đơn</span><strong>{{ orders.paginator.count }}</strong></div>
+  <div class="metric"><span>Đơn đã giao</span><strong>{{ delivered }}</strong></div>
+</div>
+<section class="panel client-panel" aria-labelledby="client-history">
+  <div class="client-panel-heading"><h2 id="client-history">Lịch sử đặt hàng</h2></div>
+  <table class="client-table client-orders" role="table" aria-labelledby="client-history">
+    <thead role="rowgroup"><tr role="row">
+      <th scope="col">Đơn hàng</th><th scope="col">Sản phẩm</th><th scope="col">Trạng thái</th>
+      <th scope="col">Giá trị đơn</th><th scope="col">Đã thu</th>
+    </tr></thead>
+    <tbody role="rowgroup">
+      {% for order in orders %}
+      <tr role="row">
+        <td role="cell"><a class="text-link client-name" data-order-preview href="{% url 'order-detail' order.pk %}">{{ order.code }}</a><small>{{ order.received_date|date:"d/m/Y" }}</small></td>
+        <td role="cell">
+          <ul class="client-products">
+            {% for product in order.products %}
+            <li><span>{{ product.title }}</span><small aria-label="Số lượng {{ product.quantity }}">×{{ product.quantity }}</small></li>
+            {% endfor %}
+          </ul>
+        </td>
+        <td role="cell" data-label="Trạng thái"><span class="badge {{ order.status }}">{{ order.get_status_display }}</span></td>
+        <td role="cell" data-label="Giá trị đơn">{% if order.final_amount != None %}{{ order.final_amount|vnd }}{% elif order.quote_amount != None %}{{ order.quote_amount|vnd }}<small>Báo giá</small>{% else %}<span class="muted">Chưa có giá</span>{% endif %}</td>
+        <td role="cell" data-label="Đã thu"><strong>{{ order.total_paid|vnd }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include 'workshop/customer_pager.html' with page=orders item_label='đơn hàng' %}
+</section>
+{% include 'workshop/order_preview.html' %}
+{% endblock %}

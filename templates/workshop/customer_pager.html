@@ -1,0 +1,10 @@
+<footer class="table-footer">
+  <span>{% if page.paginator.count %}{{ page.start_index }}–{{ page.end_index }} / {% endif %}{{ page.paginator.count }} {{ item_label }}</span>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="Phân trang">
+    {% if page.has_previous %}<a class="button" href="{% querystring page=page.previous_page_number %}">Trước</a>{% endif %}
+    <span>Trang {{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="button" href="{% querystring page=page.next_page_number %}">Sau</a>{% endif %}
+  </nav>
+  {% endif %}
+</footer>
