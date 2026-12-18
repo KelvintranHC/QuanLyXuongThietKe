@@ -50,7 +50,7 @@ class Command(BaseCommand):
             raise CommandError("Chỉ chạy seed_demo khi XUONG_DEBUG=1.")
         manager = self.create_account("quanly-demo", "Nguyễn Mai", "Lan", manager=True)
         employee = self.create_account("nhanvien-demo", "Trần Minh", "An", role=Role.SALES)
-        designer = self.create_account("thietke-demo", "Phạm Thu", "Hà", role=Role.DESIGN)
+        self.create_account("thietke-demo", "Phạm Thu", "Hà", role=Role.PRODUCTION)
         maker = self.create_account("chetac-demo", "Lê Hoàng", "Nam", role=Role.PRODUCTION)
         demo_folder = settings.BASE_DIR / "static" / "workshop" / "demo"
         catalog_added = self.seed_catalog(demo_folder)
@@ -63,7 +63,6 @@ class Command(BaseCommand):
                     "customer_name": customer, "kind": kind, "material": material,
                     "specifications": specs, "due_date": timezone.localdate() + timedelta(days=days),
                     "assignee": employee if target != "intake" else None,
-                    "designer": designer if target != "intake" else None,
                     "craftsperson": maker if target != "intake" else None,
                 },
             )
@@ -80,24 +79,21 @@ class Command(BaseCommand):
             workflow.set_quote(order, employee, price)
             if target == "quoted":
                 continue
-            workflow.record_deposit(order, employee, order.required_deposit, uuid4())
+            workflow.record_deposit(order, employee, price // 5, uuid4())
             if kind == Order.Kind.RING:
                 with photo.open("rb") as source:
-                    workflow.add_design(order, designer, File(source, name="nhan-vang.jpg"), "Ảnh mẫu thảo luận")
+                    workflow.add_design(order, maker, File(source, name="nhan-vang.jpg"), "Ảnh mẫu thảo luận")
             else:
-                workflow.add_design(order, designer, self.demo_sketch(kind), "Đã đối chiếu bản vẽ tại xưởng.")
+                workflow.add_design(order, maker, self.demo_sketch(kind), "Đã đối chiếu bản vẽ tại xưởng.")
             if target == "design":
                 continue
             workflow.review_design(order, employee, order.current_design.pk,
                                    DesignVersion.Decision.APPROVED, "Đã xác nhận mẫu qua điện thoại.")
-            workflow.begin_production(order, maker)
+            workflow.accept_order(order, maker)
             workflow.log_progress(order, maker, "shaping", "Đã kiểm kích thước.")
-            if target == "making":
+            if target in ("making", "review"):
                 continue
-            workflow.submit_for_inspection(order, maker)
-            if target == "review":
-                continue
-            workflow.inspect_order(order, maker, Order.Inspection.PASS, "")
+            workflow.finish_order(order, maker)
             workflow.set_final_amount(order, employee, price + 100_000)
             if target == "delivered":
                 workflow.record_final_payment(order, employee, order.balance, uuid4())

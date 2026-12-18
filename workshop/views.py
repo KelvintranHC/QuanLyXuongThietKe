@@ -19,8 +19,8 @@ from .forms import (
 )
 from .models import Order, OrderEvent, OrderLine, ProductType
 from .overview import orders_with_outstanding
-from .reporting_period import read_period
-from .workflow import ACTIONS, change_state, log_event, record_deposit, set_quote
+from .reporting_period import QUICK_PERIODS, read_period
+from .workflow import ACTIONS, change_state, deposit_room, log_event, record_deposit, set_quote
 
 
 @login_required
@@ -102,12 +102,15 @@ def order_index(request, *, my_queue):
         orders = orders.order_by(prefix + sort_fields[sort], prefix + "pk")
     elif my_queue:
         orders = orders.order_by("due_date", "pk")
+    period_filters = request.GET.copy()
+    for key in period_filters.keys() - {"q", "status", "product_type", "code_only", "sort", "direction"}:
+        del period_filters[key]
     return render(request, "workshop/order_list.html", {
         "orders": Paginator(orders, 10).get_page(request.GET.get("page")),
         "stats": stats, "status": status, "search": search, "states": Order.Status.choices,
         "show_customer": show_customer, "can_create": show_customer, "my_queue": my_queue,
         "work_role": role, "has_filters": bool(search or selected_type or code_only or period.start or date_range.errors) or status != default_status,
-        "period": period, "date_range": date_range,
+        "period": period, "date_range": date_range, "quick_periods": QUICK_PERIODS, "period_filters": period_filters,
         "product_types": product_types, "selected_type": selected_type, "code_only": code_only,
         "sort": sort, "direction": direction,
         "list_url": reverse("my-work" if my_queue else "order-list"),
@@ -126,8 +129,8 @@ def intake_total(form, products):
     if received:
         if not form.cleaned_data.get("initial_method"):
             form.add_error("initial_method", "Chọn cách nhận khoản tiền này.")
-        if not total or received > total:
-            form.add_error("initial_payment", "Nhập đủ đơn giá và số tiền nhận không vượt tổng giá sản phẩm.")
+        if total is not None and received > total:
+            form.add_error("initial_payment", "Tiền cọc không được vượt tổng giá sản phẩm.")
     return total
 
 
@@ -176,8 +179,8 @@ def order_edit(request, pk):
     if not request.user.is_staff:
         raise PermissionDenied
     order = get_object_or_404(Order.objects.select_for_update(), pk=pk)
-    if order.status != Order.Status.DESIGN:
-        messages.error(request, "Thông tin đơn chỉ được sửa ở bước thiết kế.")
+    if order.status != Order.Status.WAITING:
+        messages.error(request, "Thông tin đơn chỉ được sửa khi đơn đang chờ.")
         return redirect("order-detail", pk=pk)
     form = OrderForm(request.POST or None, request.FILES or None, instance=order)
     if request.method == "POST" and form.is_valid():
@@ -200,15 +203,15 @@ def order_assignment(request, pk):
         messages.error(request, "Đơn đã đóng chỉ dùng để tra cứu.")
         return redirect("order-detail", pk=pk)
 
-    previous = (order.assignee_id, order.designer_id, order.craftsperson_id)
+    previous = (order.assignee_id, order.craftsperson_id)
     form = AssignmentForm(request.POST if request.method == "POST" else None, instance=order)
     if request.method == "POST" and form.is_valid():
         form.save()
-        if previous != (order.assignee_id, order.designer_id, order.craftsperson_id):
+        if previous != (order.assignee_id, order.craftsperson_id):
             labels = [
                 f"{label}: {user.get_full_name() or user.username}" if user else f"{label}: Chưa phân công"
                 for label, user in (
-                    ("Kinh doanh", order.assignee), ("Thiết kế", order.designer), ("Chế tác", order.craftsperson),
+                    ("Kinh doanh", order.assignee), ("Thiết kế và chế tác", order.craftsperson),
                 )
             ]
             log_event(order, request.user, "Đã cập nhật phân công", " · ".join(labels))
@@ -221,7 +224,7 @@ def order_assignment(request, pk):
 def order_detail(request, pk):
     role = role_for(request.user)
     queryset = Order.objects.select_related(
-        "assignee", "designer", "craftsperson", "created_by", "production_design", "product_type",
+        "assignee", "craftsperson", "created_by", "production_design", "product_type",
     ).prefetch_related(Prefetch("extra_products", queryset=OrderLine.objects.select_related("product_type")))
     show_business = request.user.is_staff or role == Role.SALES
     if show_business:
@@ -230,20 +233,26 @@ def order_detail(request, pk):
     versions = order.designs.select_related("reviewed_by")
     events = order.events.select_related("actor")
     if role == Role.PRODUCTION:
-        official_id = order.production_design_id if order.status != Order.Status.DESIGN else None
-        versions = versions.filter(pk=official_id)
-        events = events.filter(audience=OrderEvent.Audience.SHARED)
-    elif role == Role.DESIGN:
         events = events.exclude(audience=OrderEvent.Audience.BUSINESS)
+    allowed_actions = {
+        name for name, config in ACTIONS.items()
+        if order.status in config.states and config.allowed_for(request.user, role)
+    }
+    finance_actions = []
+    if show_business:
+        candidates = (
+            ("quote", "Lập báo giá" if order.quote_amount is None else "Sửa báo giá",
+             order.quote_amount is None or not order.total_paid),
+            ("deposit", "Ghi nhận cọc", deposit_room(order) > 0),
+            ("final-total", "Chốt tổng tiền", not order.final_paid),
+            ("final-payment", "Ghi nhận thanh toán", (order.balance or 0) > 0),
+        )
+        finance_actions = [(action, label) for action, label, enabled in candidates if enabled and action in allowed_actions]
     return render(request, "workshop/order_detail.html", {
         "order": order, "versions": versions, "events": events, "steps": Order.Status.choices,
-        "show_business": show_business, "show_reference": role != Role.PRODUCTION,
-        "show_official": role != Role.PRODUCTION or order.status != Order.Status.DESIGN,
-        "can_cancel": request.user.is_staff and order.status == Order.Status.DESIGN and not order.total_paid,
-        "allowed_actions": [
-            name for name, config in ACTIONS.items()
-            if order.status in config.states and (request.user.is_staff or role == config.role)
-        ],
+        "show_business": show_business,
+        "can_cancel": request.user.is_staff and order.status == Order.Status.WAITING and not order.total_paid,
+        "allowed_actions": allowed_actions, "finance_actions": finance_actions,
     })
 
 
@@ -251,8 +260,6 @@ def order_detail(request, pk):
 def reference_image(request, pk):
     role = role_for(request.user)
     order = get_object_or_404(scoped_orders(Order.objects.all(), request.user, role), pk=pk)
-    if role == Role.PRODUCTION:
-        raise Http404
     return image_response(order.reference)
 
 
@@ -260,8 +267,6 @@ def reference_image(request, pk):
 def order_product_image(request, pk, purpose, line=None):
     role = role_for(request.user)
     order = get_object_or_404(scoped_orders(Order.objects.all(), request.user, role), pk=pk)
-    if role == Role.PRODUCTION:
-        raise Http404
     item = get_object_or_404(order.extra_products, pk=line) if line is not None else order
     if purpose == "anh":
         return image_response(item.reference)
@@ -276,8 +281,8 @@ def order_product_image(request, pk, purpose, line=None):
 def order_cancel(request, pk):
     orders = Order.objects.select_for_update() if request.method == "POST" else Order.objects
     order = get_object_or_404(orders, pk=pk)
-    if order.status != Order.Status.DESIGN or order.payments.exists():
-        messages.error(request, "Chỉ hủy được đơn đang thiết kế và chưa thu tiền.")
+    if order.status != Order.Status.WAITING or order.payments.exists():
+        messages.error(request, "Chỉ hủy được đơn đang chờ và chưa thu tiền.")
         return redirect("order-detail", pk=pk)
     form = NoteForm(request.POST if request.method == "POST" else None)
     if request.method == "POST" and form.is_valid():
@@ -292,8 +297,6 @@ def order_cancel(request, pk):
 def design_image(request, pk, version):
     role = role_for(request.user)
     order = get_object_or_404(scoped_orders(Order.objects.all(), request.user, role), pk=pk)
-    if role == Role.PRODUCTION and (order.status == Order.Status.DESIGN or order.production_design_id != version):
-        raise Http404
     return image_response(get_object_or_404(order.designs, pk=version).image)
 
 
@@ -307,7 +310,7 @@ def order_action(request, pk, action):
     role = role_for(request.user)
     orders = Order.objects.select_for_update() if request.method == "POST" else Order.objects.all()
     order = get_object_or_404(scoped_orders(orders, request.user, role), pk=pk)
-    if not request.user.is_staff and role != config.role:
+    if not config.allowed_for(request.user, role):
         raise PermissionDenied
     if order.status not in config.states:
         messages.error(request, "Thao tác này không phù hợp với trạng thái hiện tại của đơn.")
@@ -319,10 +322,8 @@ def order_action(request, pk, action):
         initial["amount"] = order.final_amount or order.quote_amount
     elif action == "final-payment":
         initial["amount"] = order.balance
-    elif action == "deposit" and order.required_deposit is not None:
-        remaining_deposit = order.required_deposit - order.deposit_paid
-        if remaining_deposit > 0:
-            initial["amount"] = remaining_deposit
+    elif action == "status":
+        initial["status"] = order.status
     if config.form_class is PaymentForm:
         initial["token"] = uuid4()
     if action == "design-review" and order.current_design:

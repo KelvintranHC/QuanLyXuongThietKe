@@ -34,25 +34,25 @@ class OverviewTests(TestCase):
                 self.assertNotContains(self.client.get(reverse("my-work")), url)
 
     def test_status_counts_include_empty_states_and_link_to_order_list(self):
-        self.create_order("Nhẫn thiết kế", Order.Status.DESIGN, 4)
+        self.create_order("Nhẫn thiết kế", Order.Status.WAITING, 4)
         self.create_order("Đã giao đúng", Order.Status.DELIVERED, 2)
-        self.create_order("Vòng đang làm", Order.Status.MAKING, 4)
+        self.create_order("Vòng đang làm", Order.Status.ACCEPTED, 4)
         self.client.force_login(self.owner)
         response = self.client.get(reverse("overview"))
         self.assertEqual(
             {item["code"]: item["count"] for item in response.context["status_rows"]},
-            {"design": 1, "making": 1, "review": 0, "ready": 0, "delivered": 1, "cancelled": 0},
+            {"design": 1, "making": 1, "ready": 0, "delivered": 1, "cancelled": 0},
         )
         orders = reverse("order-list")
-        self.assertContains(response, f'{orders}?status=review')
+        self.assertContains(response, f'{orders}?status=ready')
         self.assertContains(response, f'{orders}?status=overdue')
 
     def test_overdue_is_open_and_before_today_with_oldest_first(self):
         self.create_order("Giao hôm nay", Order.Status.READY, 0)
         self.create_order("Đã giao từ lâu", Order.Status.DELIVERED, -99)
-        self.create_order("Giao sau", Order.Status.DESIGN, 1)
+        self.create_order("Giao sau", Order.Status.WAITING, 1)
         for offset in (-2, -9, -1, -7, -3, -4):
-            self.create_order(f"Trễ {abs(offset)} ngày", Order.Status.MAKING, offset)
+            self.create_order(f"Trễ {abs(offset)} ngày", Order.Status.ACCEPTED, offset)
         self.client.force_login(self.owner)
         response = self.client.get(reverse("overview"))
         self.assertEqual(response.context["overdue_count"], 6)
@@ -75,7 +75,7 @@ class OverviewTests(TestCase):
         paid = self.create_order("Đã thu đủ", Order.Status.DELIVERED, 0, final_amount=800_000)
         self.record_payment(paid, Payment.Kind.DEPOSIT, 200_000)
         self.record_payment(paid, Payment.Kind.FINAL, 600_000)
-        unfinalized = self.create_order("Chưa chốt", Order.Status.DESIGN, 5, quote_amount=9_000_000)
+        unfinalized = self.create_order("Chưa chốt", Order.Status.WAITING, 5, quote_amount=9_000_000)
         self.record_payment(unfinalized, Payment.Kind.DEPOSIT, 250_000)
         unpaid = self.create_order("Chưa thu", Order.Status.READY, 1, final_amount=950_000)
         credited = self.create_order("Khoản thu dư cũ", Order.Status.READY, 1, final_amount=10_000)
@@ -106,7 +106,7 @@ class OverviewTests(TestCase):
     def test_custom_period_uses_intake_for_orders_and_transaction_date_for_receipts(self):
         first = timezone.localdate() - timedelta(days=5)
         last = first + timedelta(days=1)
-        inside = self.create_order("Nhận trong kỳ", Order.Status.MAKING, -1,
+        inside = self.create_order("Nhận trong kỳ", Order.Status.ACCEPTED, -1,
                                    received_date=last, final_amount=1000)
         outside = self.create_order("Nhận trước kỳ", Order.Status.READY, -2,
                                     received_date=first - timedelta(days=1), final_amount=2000)
@@ -144,9 +144,23 @@ class OverviewTests(TestCase):
                     self.assertEqual(response.context["period"].start, start)
                     self.assertEqual(response.context["period"].end, end)
 
+    def test_order_period_controls_keep_filters_and_reset_pagination(self):
+        self.client.force_login(self.owner)
+        url = reverse("order-list")
+        response = self.client.get(url, {
+            "q": "Nhẫn", "status": "design", "sort": "received", "direction": "asc", "page": 2,
+            "period": "custom", "start": "2026-12-01", "end": "2026-12-07",
+        })
+        params = "q=Nh%E1%BA%ABn&amp;status=design&amp;sort=received&amp;direction=asc"
+        self.assertContains(response, f'href="{url}?{params}&amp;period=today"')
+        self.assertContains(response, f'href="{url}?{params}"')
+        self.assertContains(response, '<details class="period-custom" open>')
+        self.assertContains(response, '<input type="hidden" name="direction" value="asc">')
+        self.assertNotContains(response, '<input type="hidden" name="page"')
+
     def test_invalid_custom_range_shows_error_instead_of_unfiltered_totals(self):
         self.client.force_login(self.owner)
-        self.create_order("Đơn ngoài kỳ", Order.Status.DESIGN, -1)
+        self.create_order("Đơn ngoài kỳ", Order.Status.WAITING, -1)
         for values in ({"start": "2026-12-02", "end": "2026-12-01"},
                        {"start": "2026-12-02"}, {"start": "2026-02-30", "end": "2026-03-01"}):
             with self.subTest(values=values):

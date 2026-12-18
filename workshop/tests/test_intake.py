@@ -54,6 +54,7 @@ class IntakeTests(TestCase):
         self.assertEqual(order.quote_amount, 350_000)
         self.assertEqual(order.deposit_paid, 100_000)
         self.assertEqual(order.payments.get().method, "transfer")
+        self.assertEqual(order.remaining_payment_method, "cod")
         self.assertEqual(order.customer_address, "14 Nguyễn Huệ")
         self.assertEqual(order.reference.name, self.image.image.name)
         product = order.extra_products.get()
@@ -65,7 +66,7 @@ class IntakeTests(TestCase):
 
     def test_invalid_payment_and_mismatched_catalog_image_do_not_save(self):
         for values in (
-            {"initial_payment": 350_001}, {"initial_method": ""}, {"products-0-unit_price": ""},
+            {"initial_payment": 350_001}, {"initial_method": ""},
             {"product_type": self.other_type.pk}, {"due_date": self.today - timedelta(days=1)},
         ):
             with self.subTest(values=values):
@@ -73,6 +74,17 @@ class IntakeTests(TestCase):
                 response = self.post(**values)
                 self.assertEqual(response.status_code, 200)
                 self.assertFalse(Order.objects.exists())
+
+    def test_payment_options_render_as_radios_and_keep_selection_after_form_error(self):
+        page = self.client.get(reverse("order-create"))
+        self.assertContains(page, 'type="radio" name="initial_method"', count=3)
+        self.assertContains(page, 'type="radio" name="remaining_payment_method"', count=4)
+        response = self.post(customer_name="", initial_method="cash", remaining_payment_method="cod")
+        fields = response.context["form"]
+        self.assertIn("customer_name", fields.errors)
+        self.assertIn('value="cash"', str(fields["initial_method"]))
+        self.assertRegex(str(fields["initial_method"]), r'value="cash"[^>]+\bchecked\b')
+        self.assertRegex(str(fields["remaining_payment_method"]), r'value="cod"[^>]+\bchecked\b')
 
     def test_order_list_displays_the_final_total_or_the_quote(self):
         self.assertEqual(self.post().status_code, 302)
@@ -129,5 +141,5 @@ class IntakeTests(TestCase):
         result = self.client.post(reverse("order-cancel", args=[order.pk]), {"note": "Khách đổi ý"})
         self.assertEqual(result.status_code, 302)
         order.refresh_from_db()
-        self.assertEqual(order.status, Order.Status.DESIGN)
+        self.assertEqual(order.status, Order.Status.WAITING)
         self.assertEqual(order.deposit_paid, 100_000)

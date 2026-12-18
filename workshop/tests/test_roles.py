@@ -23,7 +23,7 @@ class RoleTests(TestCase):
                 employee = User.objects.get(username=role)
                 self.assertEqual(role_for(employee), role)
                 self.assertFalse(employee.is_staff)
-        designer = User.objects.get(username=Role.DESIGN)
+        designer = User.objects.get(username=Role.SALES)
         self.assertRedirects(self.client.post(reverse("management-edit", args=[designer.pk]), {
             "role": Role.PRODUCTION, "is_active": "on",
         }), reverse("management-list"))

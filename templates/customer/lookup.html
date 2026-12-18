@@ -1,0 +1,13 @@
+{% extends 'customer/base.html' %}
+{% block layout %}customer-content customer-access{% endblock %}
+{% block content %}
+<section class="panel padded stack" aria-labelledby="lookup-heading">
+  <div><h1 id="lookup-heading">Tra cứu đơn hàng</h1><p class="muted access-note">Nhập mã đơn và số điện thoại bạn đã dùng khi đặt hàng.</p></div>
+  <form class="stack" method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="notice error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button class="button primary">Xem đơn hàng</button>
+  </form>
+</section>
+{% endblock %}

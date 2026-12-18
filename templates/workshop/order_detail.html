@@ -33,14 +33,18 @@
   </div>
 
   <div class="order-detail-columns">
-    <div class="panel order-detail-record">
+    <div class="order-record-stack">
       {% include 'workshop/order_detail_products.html' %}
       {% include 'workshop/designs.html' %}
       {% if show_business %}{% include 'workshop/finance.html' %}{% endif %}
-      <section class="order-record-section" id="record-people" aria-labelledby="record-people-heading">
+      <section class="panel order-record-card order-record-people" id="record-people" aria-labelledby="record-people-heading">
+        <header class="order-record-heading">
+          <h2 id="record-people-heading">{% include 'workshop/icon.html' with name='users' only %} {% if show_business %}Khách hàng và phân công{% else %}Nhân sự phụ trách{% endif %}</h2>
+        </header>
         <div class="order-record-content">
-          <h2 id="record-people-heading">{% if show_business %}Khách hàng và phân công{% else %}Nhân sự phụ trách{% endif %}</h2>
+          <div class="order-people-grid">
           {% if show_business %}
+          <div>
           <h3>Khách hàng và giao nhận</h3>
           <dl class="facts">
             <div><dt>Khách hàng</dt><dd>{{ order.customer_name }}</dd></div>
@@ -50,13 +54,16 @@
             {% if order.shipping_code %}<div><dt>Mã vận đơn</dt><dd>{{ order.shipping_code }}</dd></div>{% endif %}
             {% if order.remaining_payment_method %}<div><dt>Thanh toán phần còn lại</dt><dd>{{ order.get_remaining_payment_method_display }}</dd></div>{% endif %}
           </dl>
+          </div>
           {% endif %}
+          <div>
           <h3>Phân công</h3>
           <dl class="facts">
             <div><dt>Kinh doanh</dt><dd>{% if order.assignee %}{{ order.assignee.get_full_name|default:order.assignee.username }}{% else %}Chưa phân công{% endif %}</dd></div>
-            <div><dt>Thiết kế</dt><dd>{% if order.designer %}{{ order.designer.get_full_name|default:order.designer.username }}{% else %}Chưa phân công{% endif %}</dd></div>
-            <div><dt>Chế tác</dt><dd>{% if order.craftsperson %}{{ order.craftsperson.get_full_name|default:order.craftsperson.username }}{% else %}Chưa phân công{% endif %}</dd></div>
+            <div><dt>Thiết kế và chế tác</dt><dd>{% if order.craftsperson %}{{ order.craftsperson.get_full_name|default:order.craftsperson.username }}{% else %}Chưa phân công{% endif %}</dd></div>
           </dl>
+          </div>
+          </div>
           {% if show_business %}
             <div class="action-row order-detail-actions">
               {% if user.is_staff and not order.closed %}

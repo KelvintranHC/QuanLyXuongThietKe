@@ -113,7 +113,7 @@ def public_order_page(request, order, form=None):
     visible = order.designs.filter(shared_at__isnull=False).first()
     waiting_for_update = bool(visible and latest and visible.pk != latest.pk)
     can_review = bool(
-        visible and not waiting_for_update and order.status == Order.Status.DESIGN
+        visible and not waiting_for_update and order.status in (Order.Status.WAITING, Order.Status.ACCEPTED)
         and visible.decision == DesignVersion.Decision.PENDING
     )
     if form is None and can_review:
@@ -151,7 +151,7 @@ def customer_review(request, pk):
     if form.is_valid():
         latest = order.current_design
         if (
-            order.status != Order.Status.DESIGN or latest is None or latest.shared_at is None
+            order.status not in (Order.Status.WAITING, Order.Status.ACCEPTED) or latest is None or latest.shared_at is None
             or latest.pk != form.cleaned_data["version"] or latest.decision != DesignVersion.Decision.PENDING
         ):
             form.add_error(None, "Phiên bản này không còn chờ phản hồi. Hãy xem mẫu hiện tại.")
@@ -213,7 +213,10 @@ def manage_customer_access(request, pk):
             log_event(order, request.user, "Đã cấp liên kết tra cứu", audience=OrderEvent.Audience.BUSINESS)
             private_url = request.build_absolute_uri(reverse("customer-access")) + "#" + token
         elif operation == "revoke":
-            if active_access().filter(order=order).update(revoked_at=timezone.now()):
+            grant = active_access().filter(order=order).first()
+            if grant:
+                grant.revoked_at = timezone.now()
+                grant.save(update_fields=["revoked_at"])
                 log_event(order, request.user, "Đã thu hồi liên kết tra cứu", audience=OrderEvent.Audience.BUSINESS)
                 messages.success(request, "Đã thu hồi liên kết tra cứu.")
             return redirect("customer-share", pk=pk)
@@ -222,4 +225,5 @@ def manage_customer_access(request, pk):
 
     return render(request, "workshop/customer_share.html", {
         "order": order, "grant": active_access().filter(order=order).first(), "private_url": private_url,
+        "lookup_url": request.build_absolute_uri(reverse("order-lookup")),
     })

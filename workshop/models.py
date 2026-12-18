@@ -54,10 +54,9 @@ class ProductFields(models.Model):
 
 class Order(ProductFields):
     class Status(models.TextChoices):
-        DESIGN = "design", "Thiết kế"
-        MAKING = "making", "Chế tác"
-        REVIEW = "review", "Kiểm tra"
-        READY = "ready", "Chờ bàn giao"
+        WAITING = "design", "Đang chờ"
+        ACCEPTED = "making", "Đã nhận đơn"
+        READY = "ready", "Chờ giao hàng"
         DELIVERED = "delivered", "Đã giao"
         CANCELLED = "cancelled", "Đã hủy"
 
@@ -99,13 +98,13 @@ class Order(ProductFields):
         on_delete=models.PROTECT, related_name="design_assignments", null=True, blank=True,
     )
     craftsperson = models.ForeignKey(
-        settings.AUTH_USER_MODEL, verbose_name="Người chế tác",
+        settings.AUTH_USER_MODEL, verbose_name="Người phụ trách thiết kế và chế tác",
         on_delete=models.PROTECT, related_name="production_assignments", null=True, blank=True,
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="opened_orders",
     )
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.DESIGN)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.WAITING)
     created_at = models.DateTimeField(auto_now_add=True)
     quote_amount = models.PositiveBigIntegerField(null=True, blank=True)
     final_amount = models.PositiveBigIntegerField(null=True, blank=True)
@@ -128,6 +127,10 @@ class Order(ProductFields):
         return (cls.Status.DELIVERED, cls.Status.CANCELLED)
 
     @classmethod
+    def workflow_statuses(cls):
+        return (cls.Status.WAITING, cls.Status.ACCEPTED, cls.Status.READY, cls.Status.DELIVERED)
+
+    @classmethod
     def overdue_query(cls, today):
         return models.Q(due_date__lt=today) & ~models.Q(status__in=cls.closed_statuses())
 
@@ -147,10 +150,6 @@ class Order(ProductFields):
     @property
     def product_type_label(self):
         return self.product_type.name if self.product_type_id else self.get_kind_display()
-
-    @property
-    def required_deposit(self):
-        return (self.quote_amount * 30 + 99) // 100 if self.quote_amount is not None else None
 
     @property
     def deposit_paid(self):
@@ -242,11 +241,45 @@ class OrderEvent(models.Model):
         ordering = ["-pk"]
 
 
+class AuditEntry(models.Model):
+    class Action(models.TextChoices):
+        LOGIN = "login", "Đăng nhập"
+        LOGOUT = "logout", "Đăng xuất"
+        CREATE = "create", "Tạo mới"
+        UPDATE = "update", "Cập nhật"
+        DELETE = "delete", "Xóa"
+        ROLE = "role", "Đổi vai trò"
+        PASSWORD = "password", "Đặt lại mật khẩu"
+        PROGRESS = "progress", "Ghi tiến độ"
+        PDF = "pdf", "Xuất hóa đơn PDF"
+
+    actor = models.CharField("Người thực hiện", max_length=150)
+    action = models.CharField("Thao tác", choices=Action.choices, max_length=12)
+    target_type = models.CharField("Loại đối tượng", max_length=60)
+    target_label = models.CharField("Đối tượng", max_length=220)
+    changes = models.JSONField("Thay đổi", default=list)
+    created_at = models.DateTimeField("Thời gian", auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+
+class StaffContact(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="staff_contact")
+    phone = models.CharField("Số điện thoại", max_length=20, blank=True)
+
+
 class CustomerAccess(models.Model):
     order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="customer_access")
     token_digest = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
+
+
+class CustomerLookupAttempt(models.Model):
+    key = models.CharField(max_length=64, primary_key=True)
+    expires_at = models.DateTimeField(db_index=True)
+    count = models.PositiveSmallIntegerField(default=0)
 
 
 class ProductType(models.Model):

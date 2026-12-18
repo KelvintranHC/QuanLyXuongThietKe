@@ -1,6 +1,8 @@
-<aside class="panel order-detail-history" id="record-history" aria-labelledby="record-history-heading">
+<aside class="panel order-record-card order-detail-history" id="record-history" aria-labelledby="record-history-heading">
+  <header class="order-record-heading">
+    <h2 id="record-history-heading">{% include 'workshop/icon.html' with name='clock' only %} Lịch sử</h2>
+  </header>
   <div class="order-record-content">
-    <h2 id="record-history-heading">Lịch sử</h2>
     <ol class="timeline">
       {% for event in events %}
         <li><strong>{{ event.label }}</strong>{% if event.notes %}<p>{{ event.notes }}</p>{% endif %}<small>{{ event.created_at|date:'d/m/Y H:i' }} · {% if event.actor %}{{ event.actor.get_full_name|default:event.actor.username }}{% else %}Khách hàng{% endif %}</small></li>

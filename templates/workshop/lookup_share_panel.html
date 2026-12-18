@@ -1,0 +1,17 @@
+<section class="panel padded editor stack">
+  {% if order %}
+  <h2>Tra cứu tình trạng đơn</h2>
+  <p>Gửi đường dẫn cùng mã đơn <strong>{{ order.code }}</strong>. Khách nhập mã đơn và số điện thoại đã dùng khi đặt hàng.</p>
+  {% else %}
+  <p>Gửi đường dẫn cùng mã đơn. Khách nhập mã đơn và số điện thoại đã dùng khi đặt hàng để xem tiến độ.</p>
+  {% endif %}
+  <div class="form-field">
+    <label for="order-lookup-link">Đường dẫn tra cứu cho khách</label>
+    <input id="order-lookup-link" type="url" value="{{ lookup_url }}" readonly autocomplete="off">
+  </div>
+  <div class="action-row">
+    <button type="button" class="button primary" data-copy-input="order-lookup-link">Sao chép đường dẫn</button>
+    <a class="button" href="{{ lookup_url }}" target="_blank" rel="noopener">Mở trang khách xem</a>
+    <span role="status" class="muted" data-copy-status></span>
+  </div>
+</section>

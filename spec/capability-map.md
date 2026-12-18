@@ -1,4 +1,4 @@
-# Phạm vi MVP · Xưởng Nét
+# Phạm vi MVP · Thời Trang Bespoke
 
 Django, MySQL, HTML, CSS và JavaScript. Một xưởng, giao diện tiếng Việt, múi giờ Việt Nam và tiền VND. Hồ sơ khách dùng nội bộ.
 

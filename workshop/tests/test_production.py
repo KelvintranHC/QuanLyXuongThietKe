@@ -8,105 +8,108 @@ from django.urls import reverse
 from django.utils import timezone
 
 from workshop.access import Role, set_role
-from workshop.models import Order
+from workshop.models import Order, Payment
+
 from .helpers import sample_image
 
 
 class ProductionTests(TestCase):
     def setUp(self):
-        files = TemporaryDirectory()
-        self.addCleanup(files.cleanup)
-        override = self.settings(MEDIA_ROOT=files.name)
-        override.enable()
-        self.addCleanup(override.disable)
+        media = TemporaryDirectory()
+        self.addCleanup(media.cleanup)
+        self.enterContext(self.settings(MEDIA_ROOT=media.name))
         users = get_user_model()
         self.manager = users.objects.create_user("supervisor", is_staff=True)
-        self.employee = users.objects.create_user("sales")
-        set_role(self.employee, Role.SALES)
-        self.designer = users.objects.create_user("designer")
-        set_role(self.designer, Role.DESIGN)
-        self.maker = users.objects.create_user("craftsperson")
-        set_role(self.maker, Role.PRODUCTION)
+        self.sales = users.objects.create_user("sales")
+        set_role(self.sales, Role.SALES)
+        self.worker = users.objects.create_user("craftsperson")
+        set_role(self.worker, Role.PRODUCTION)
+
+    def create_order(self, **overrides):
         self.client.force_login(self.manager)
-        order_data = {
+        response = self.client.post(reverse("order-create"), {
             "title": "Nhẫn Hoàng Hôn", "customer_name": "Khách demo", "phone": "0900000005",
-            "kind": Order.Kind.RING, "material": "Vàng 14K", "assignee": self.employee.pk,
-            "designer": self.designer.pk, "craftsperson": self.maker.pk,
-            "due_date": timezone.localdate() + timedelta(days=3),
-        }
-        response = self.client.post(reverse("order-create"), order_data, follow=True)
-        self.order = response.context["order"]
+            "kind": Order.Kind.RING, "material": "Vàng 14K", "assignee": self.sales.pk,
+            "craftsperson": self.worker.pk, "due_date": timezone.localdate() + timedelta(days=3),
+            **overrides,
+        }, follow=True)
+        order = response.context["order"]
+        self.assertEqual(order.status, Order.Status.WAITING)
+        self.assertContains(response, "Đang chờ")
+        return order
 
-    def act(self, slug, **data):
-        production_actions = {"start", "progress", "send-qc", "qc", "redesign"}
-        user = self.maker if slug in production_actions else self.designer if slug == "design" else self.employee
-        self.client.force_login(user)
-        url = reverse("order-action", args=[self.order.pk, slug])
-        return self.client.post(url, data, follow=True)
+    def act(self, order, actor, action, **data):
+        self.client.force_login(actor)
+        return self.client.post(reverse("order-action", args=[order.pk, action]), data)
 
-    def setup_production(self):
-        self.client.force_login(self.employee)
-        self.act("quote", amount=4_000_000)
-        self.act("deposit", amount=1_200_000, token=uuid4())
-        self.act("design", image=sample_image(), notes="Phương án đầu")
-        first = self.order.designs.latest("number")
-        self.act("design-review", version=first.pk, decision="rejected", note="Hạ ổ đá")
-        self.act("design", image=sample_image(), notes="Đã hạ ổ đá")
-        second = self.order.designs.latest("number")
-        self.act("design-review", version=second.pk, decision="approved")
-        self.act("start")
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.production_design, second)
+    def test_full_workflow_without_deposit_quote_or_design(self):
+        order = self.create_order()
+        self.assertEqual(self.act(order, self.sales, "start").status_code, 403)
+        self.assertEqual(self.act(order, self.worker, "start").status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.ACCEPTED)
+        self.assertFalse(order.designs.exists())
+        self.assertFalse(order.payments.exists())
+        self.assertIsNone(order.quote_amount)
 
-    def test_rework_and_full_payment_are_required_before_delivery(self):
-        self.setup_production()
-        self.act("progress", stage="setting", note="Đính đá xong")
-        self.act("send-qc")
-        self.assertContains(self.act("qc", result="repair"), "Nhập lý do")
-        self.act("qc", result="repair", note="Chỉnh chấu đá")
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.status, Order.Status.MAKING)
-        self.act("progress", stage="polishing", note="Đã chỉnh và đánh bóng")
-        self.act("send-qc")
-        self.act("qc", result="pass")
-        self.act("final-total", amount=4_300_000)
-        self.assertContains(self.act("deliver", method="pickup"), "Còn số tiền chưa thanh toán")
-        self.assertContains(self.act("final-payment", amount=3_100_001, token=uuid4()), "vượt quá")
+        self.assertEqual(self.act(order, self.worker, "finish").status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.READY)
+        self.assertEqual(self.act(order, self.worker, "deliver", method="shipping").status_code, 403)
+        self.assertEqual(self.act(order, self.sales, "deliver", method="shipping").status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.DELIVERED)
+        self.assertEqual(order.delivery_method, Order.Delivery.SHIPPING)
+        self.assertIsNotNone(order.delivered_at)
+        self.assertTrue(order.events.filter(actor=self.sales, label__startswith="Đã giao").exists())
+
+    def test_partial_deposit_is_recorded_at_intake_and_settlement_can_follow_delivery(self):
+        order = self.create_order(initial_payment=100_000, initial_method="transfer", unit_price=1_000_000)
+        payment = order.payments.get()
+        self.assertEqual((payment.amount, payment.method, payment.kind), (100_000, "transfer", Payment.Kind.DEPOSIT))
+        self.assertEqual(order.total_paid, 100_000)
+        self.assertEqual(self.act(order, self.worker, "design", image=sample_image()).status_code, 302)
+        self.assertEqual(self.act(order, self.worker, "start").status_code, 302)
+        self.assertEqual(self.act(order, self.worker, "progress", stage="setting").status_code, 302)
+        self.assertEqual(self.act(order, self.worker, "finish").status_code, 302)
+        self.assertEqual(self.act(order, self.sales, "deliver", method="pickup").status_code, 302)
+        self.assertEqual(self.act(order, self.sales, "final-total", amount=1_000_000).status_code, 302)
         token = uuid4()
-        self.act("final-payment", amount=3_100_000, token=token)
-        self.act("final-payment", amount=3_100_000, token=token)
-        self.assertContains(self.act("final-total", amount=4_500_000), "Tổng tiền đã khóa")
-        self.act("deliver", method="pickup", note="Đã bàn giao tại xưởng")
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.status, Order.Status.DELIVERED)
-        self.assertEqual(self.order.total_paid, 4_300_000)
-        self.assertEqual(self.order.balance, 0)
-        self.assertEqual(self.order.payments.count(), 2)
-        self.assertEqual(self.order.delivery_method, "pickup")
-        self.assertTrue(self.order.events.filter(notes="Chỉnh chấu đá").exists())
-        self.assertContains(self.act("progress", stage="other", note="Thử lại"), "không phù hợp")
+        for _ in range(2):
+            self.assertEqual(self.act(order, self.sales, "final-payment", amount=900_000, token=token).status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.total_paid, 1_000_000)
+        self.assertEqual(order.payments.count(), 2)
+        self.assertEqual(order.balance, 0)
 
-    def test_redesign_must_use_newly_approved_version(self):
-        self.setup_production()
-        old = self.order.production_design
-        self.act("redesign", note="Khách đổi kích thước")
-        self.assertContains(self.act("start"), "chưa được duyệt cho lượt chế tác này")
-        self.act("design", image=sample_image(), notes="Tăng một ni")
-        new = self.order.designs.latest("number")
-        self.act("design-review", version=new.pk, decision="approved")
-        self.act("start")
-        self.order.refresh_from_db()
-        self.assertNotEqual(old, self.order.production_design)
-        self.assertEqual(new, self.order.production_design)
+    def test_deposit_can_be_recorded_before_pricing(self):
+        order = self.create_order(initial_payment=100_000, initial_method="cash")
+        self.assertIsNone(order.quote_amount)
+        self.assertEqual(order.deposit_paid, 100_000)
+        self.assertContains(self.act(order, self.sales, "quote", amount=99_000), "thấp hơn số đã thu")
+        self.assertEqual(self.act(order, self.sales, "quote", amount=500_000).status_code, 302)
+        self.assertEqual(self.act(order, self.worker, "start").status_code, 302)
+
+    def test_only_manager_can_jump_forward_and_backward_between_workflow_states(self):
+        order = self.create_order(initial_payment=100_000, initial_method="cash")
+        for actor in (self.worker, self.sales):
+            self.assertEqual(self.act(order, actor, "status", status=Order.Status.DELIVERED).status_code, 403)
+        for status in (Order.Status.DELIVERED, Order.Status.WAITING, Order.Status.READY, Order.Status.ACCEPTED):
+            self.assertEqual(self.act(order, self.manager, "status", status=status).status_code, 302)
+            order.refresh_from_db()
+            self.assertEqual(order.status, status)
+            self.assertEqual(order.delivered_at is not None, status == Order.Status.DELIVERED)
+        self.assertEqual(order.total_paid, 100_000)
+        self.assertEqual(order.events.filter(label="Quản trị cập nhật trạng thái", actor=self.manager).count(), 4)
+        invalid = self.act(order, self.manager, "status", status=Order.Status.CANCELLED)
+        self.assertTrue(invalid.context["form"].errors["status"])
 
     def test_stale_state_and_post_without_csrf_are_rejected(self):
-        self.setup_production()
-        self.assertContains(self.act("deliver", method="pickup"), "không phù hợp")
+        order = self.create_order()
+        detail = reverse("order-detail", args=[order.pk])
+        self.assertRedirects(self.act(order, self.sales, "deliver", method="pickup"), detail)
         protected = Client(enforce_csrf_checks=True)
-        protected.force_login(self.employee)
-        self.assertEqual(
-            protected.post(reverse("order-action", args=[self.order.pk, "send-qc"])).status_code,
-            403,
-        )
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.status, Order.Status.MAKING)
+        protected.force_login(self.worker)
+        self.assertEqual(protected.post(reverse("order-action", args=[order.pk, "start"])).status_code, 403)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.WAITING)

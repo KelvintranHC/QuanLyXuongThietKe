@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.db.models import Count, DecimalField, F, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Cast, Coalesce
+from django.http import QueryDict
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_safe
@@ -44,7 +45,10 @@ def receipts(payments):
 def owner_overview(request):
     today = timezone.localdate()
     period, date_range = read_period(request.GET, today)
-    context = {"today": today, "period": period, "date_range": date_range, "quick_periods": QUICK_PERIODS}
+    context = {
+        "today": today, "period": period, "date_range": date_range,
+        "quick_periods": QUICK_PERIODS, "period_filters": QueryDict(),
+    }
     if date_range.errors:
         return render(request, "workshop/overview.html", context)
 

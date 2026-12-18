@@ -1,5 +1,5 @@
 [Unit]
-Description=Kiểm tra bản phát hành Xưởng Nét mỗi 2 phút
+Description=Kiểm tra bản phát hành Thời Trang Bespoke mỗi 2 phút
 
 [Timer]
 OnBootSec=1min

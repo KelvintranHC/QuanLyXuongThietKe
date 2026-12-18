@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from workshop.access import Role, set_role
-from workshop.models import DesignVersion, Order
+from workshop.models import AuditEntry, DesignVersion, Order
 from .helpers import sample_image
 
 
@@ -19,7 +19,7 @@ class CustomerFixture(TestCase):
         self.sales = users.objects.create_user("sales")
         self.designer = users.objects.create_user("designer")
         set_role(self.sales, Role.SALES)
-        set_role(self.designer, Role.DESIGN)
+        set_role(self.designer, Role.PRODUCTION)
         self.order = self.make_order("Nhẫn của khách", "0900000088", self.sales)
         self.other = self.make_order("Vòng của người khác", "0910000088")
 
@@ -27,7 +27,7 @@ class CustomerFixture(TestCase):
         return Order.objects.create(
             title=title, customer_name="Tên nội bộ", phone=phone, assignee=assignee,
             kind=Order.Kind.RING, material="Vàng", created_by=self.owner, due_date=timezone.localdate(),
-            specifications="Điều khoản nội bộ", designer=self.designer,
+            specifications="Điều khoản nội bộ", craftsperson=self.designer,
         )
 
     def issue(self, order=None):
@@ -162,6 +162,7 @@ class CustomerDesignTests(CustomerFixture):
         self.assertIsNone(second.reviewed_by)
         self.assertIsNotNone(second.reviewed_at)
         self.assertEqual(self.order.events.filter(actor__isnull=True).count(), 2)
+        self.assertEqual(AuditEntry.objects.filter(actor="Khách hàng", target_type="Mẫu thiết kế", action="update").count(), 2)
         self.client.force_login(self.owner)
         self.assertContains(self.client.get(reverse("order-detail", args=[self.order.pk])), "Khách hàng")
 
@@ -196,7 +197,7 @@ class CustomerDesignTests(CustomerFixture):
         self.assertEqual(first.decision, DesignVersion.Decision.PENDING)
 
     def test_progress_exposes_stage_and_time_without_internal_notes(self):
-        self.order.status = Order.Status.MAKING
+        self.order.status = Order.Status.ACCEPTED
         self.order.save(update_fields=["status"])
         self.order.events.create(actor=self.designer, label="Công đoạn · Đính đá", notes="Ghi chú riêng ở công đoạn")
         self.order.events.create(actor=self.owner, label="Đã lưu báo giá", notes="1.200.000 ₫", audience="business")

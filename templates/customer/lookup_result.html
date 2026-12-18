@@ -1,0 +1,28 @@
+{% extends 'customer/base.html' %}
+{% block title %}{{ order.code }} · Tra cứu đơn hàng{% endblock %}
+{% block layout %}customer-content customer-lookup-result{% endblock %}
+{% block customer_actions %}
+<form method="post" action="{% url 'order-lookup-exit' %}">{% csrf_token %}<button class="button">Đơn khác</button></form>
+{% endblock %}
+{% block content %}
+<article class="panel padded stack" aria-labelledby="lookup-result-heading">
+  <header class="lookup-result-heading">
+    <h1 id="lookup-result-heading">Đơn {{ order.code }}</h1>
+    <span class="badge {{ order.status }}">{{ order.get_status_display }}</span>
+  </header>
+  {% include 'workshop/status_flow.html' %}
+  <dl class="facts lookup-dates">
+    <div><dt>Ngày tiếp nhận</dt><dd><time datetime="{{ order.received_date|date:'Y-m-d' }}">{{ order.received_date|date:'d/m/Y' }}</time></dd></div>
+    {% if order.status != 'cancelled' %}<div><dt>Hẹn giao</dt><dd><time datetime="{{ order.due_date|date:'Y-m-d' }}">{{ order.due_date|date:'d/m/Y' }}</time></dd></div>{% endif %}
+    {% if order.delivered_at %}<div><dt>Ngày đã giao</dt><dd><time datetime="{{ order.delivered_at|date:'Y-m-d' }}">{{ order.delivered_at|date:'d/m/Y' }}</time></dd></div>{% endif %}
+  </dl>
+  <section class="stack" aria-labelledby="lookup-products-heading">
+    <h2 id="lookup-products-heading">Sản phẩm đặt hàng</h2>
+    <ul class="lookup-products">
+      {% for item in order.products %}
+      <li><span>{{ item.title }}</span><span class="muted">SL {{ item.quantity }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+</article>
+{% endblock %}

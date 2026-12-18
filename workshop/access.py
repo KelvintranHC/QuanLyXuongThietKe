@@ -7,11 +7,13 @@ from django.core.exceptions import PermissionDenied
 from django.db import models
 from django.http import FileResponse, Http404
 
+from .audit import change, record
+from .models import AuditEntry
+
 
 class Role(models.TextChoices):
     SALES = "sales", "Kinh doanh"
-    DESIGN = "design", "Thiết kế"
-    PRODUCTION = "production", "Chế tác"
+    PRODUCTION = "production", "Thiết kế và chế tác"
 
 
 def role_for(user):
@@ -22,15 +24,19 @@ def role_for(user):
 
 
 def set_role(user, role):
-    group, _ = Group.objects.get_or_create(name=Role(role))
+    role = Role(role)
+    old_roles = list(user.groups.filter(name__in=Role.values).values_list("name", flat=True))
+    group, _ = Group.objects.get_or_create(name=role)
     previous = user.groups.filter(name__in=Role.values).exclude(pk=group.pk)
     user.groups.remove(*previous)
     user.groups.add(group)
+    if old_roles != [role]:
+        before = ", ".join(Role(name).label for name in old_roles) or None
+        record(AuditEntry.Action.ROLE, "Tài khoản", user.get_username(), [change("Vai trò", before, role.label)])
 
 
 ASSIGNMENT_FIELDS = {
     Role.SALES: "assignee",
-    Role.DESIGN: "designer",
     Role.PRODUCTION: "craftsperson",
 }
 

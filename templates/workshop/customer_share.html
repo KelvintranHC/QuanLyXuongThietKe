@@ -3,7 +3,10 @@
 {% block breadcrumb %}Đơn hàng / {{ order.code }}{% endblock %}
 {% block content %}
 <div class="page-heading"><div><a class="back-link" href="{% url 'order-detail' order.pk %}">← {{ order.code }} · {{ order.title }}</a><h1>Liên kết tra cứu</h1></div></div>
+<div class="stack">
+{% include 'workshop/lookup_share_panel.html' %}
 <section class="panel padded editor stack">
+  <h2>Liên kết riêng để xem mẫu</h2>
   {% if private_url %}
   <div class="notice success" role="status">Đã tạo liên kết. Sao chép để gửi riêng cho khách đặt đơn.</div>
   <div class="form-field">
@@ -23,10 +26,11 @@
       {% csrf_token %}<button class="button primary" name="operation" value="issue">{% if grant %}Cấp liên kết mới{% else %}Tạo liên kết{% endif %}</button>
     </form>
     {% if grant %}
-    <form method="post" data-confirm="Thu hồi quyền tra cứu của khách cho đơn này?">
+    <form method="post" data-confirm="Thu hồi liên kết riêng để xem mẫu?">
       {% csrf_token %}<button class="button" name="operation" value="revoke">Thu hồi liên kết</button>
     </form>
     {% endif %}
   </div>
 </section>
+</div>
 {% endblock %}

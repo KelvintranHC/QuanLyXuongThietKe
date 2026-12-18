@@ -5,11 +5,12 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .access import Role, role_for
+from .access import Role
+from .audit import change, record
 from .forms import (
-    AmountForm, DeliveryForm, DesignForm, DesignReviewForm, InspectionForm, NoteForm, PaymentForm, ProgressForm,
+    MAX_ORDER_AMOUNT, AmountForm, DeliveryForm, DesignForm, DesignReviewForm, OrderStatusForm, PaymentForm, ProgressForm,
 )
-from .models import DesignVersion, Order, OrderEvent, Payment
+from .models import AuditEntry, DesignVersion, Order, OrderEvent, Payment
 
 Status = Order.Status
 Decision = DesignVersion.Decision
@@ -26,8 +27,10 @@ def change_state(order, status, actor, label, notes="", *, audience=OrderEvent.A
 
 
 def set_quote(order, actor, amount):
-    if order.payments.exists():
+    if order.quote_amount is not None and order.payments.exists():
         raise ValidationError("Báo giá đã khóa sau khi ghi nhận tiền cọc.")
+    if amount < order.total_paid:
+        raise ValidationError("Báo giá không được thấp hơn số đã thu.")
     order.quote_amount = amount
     order.save(update_fields=["quote_amount"])
     log_event(order, actor, "Đã lưu báo giá", format_vnd(amount), audience=OrderEvent.Audience.BUSINESS)
@@ -57,10 +60,14 @@ def record_payment(order, actor, amount, token, kind, limit, *, method=""):
     log_event(order, actor, payment.get_kind_display(), format_vnd(amount), audience=OrderEvent.Audience.BUSINESS)
 
 
+def deposit_room(order):
+    total = order.final_amount if order.final_amount is not None else order.quote_amount
+    limit = total if total is not None else MAX_ORDER_AMOUNT
+    return limit - order.total_paid
+
+
 def record_deposit(order, actor, amount, token, method=""):
-    if order.quote_amount is None:
-        raise ValidationError("Cần lưu báo giá trước khi ghi nhận cọc.")
-    record_payment(order, actor, amount, token, Payment.Kind.DEPOSIT, order.quote_amount - order.deposit_paid, method=method)
+    record_payment(order, actor, amount, token, Payment.Kind.DEPOSIT, deposit_room(order), method=method)
 
 
 def add_design(order, actor, image, notes):
@@ -84,47 +91,21 @@ def review_design(order, actor, version, decision, note):
               audience=OrderEvent.Audience.DESIGN)
 
 
-def begin_production(order, actor):
-    if order.required_deposit is None:
-        raise ValidationError("Cần lưu báo giá trước khi chế tác.")
-    if order.deposit_paid < order.required_deposit:
-        raise ValidationError("Chưa nhận đủ tiền cọc để bắt đầu chế tác.")
-    latest = order.current_design
-    if not latest or latest.decision != Decision.APPROVED or latest.pk == order.production_design_id:
-        raise ValidationError("Mẫu mới nhất chưa được duyệt cho lượt chế tác này.")
-    if (
-        not order.craftsperson_id
-        or not order.craftsperson.is_active
-        or role_for(order.craftsperson) != Role.PRODUCTION
-    ):
-        raise ValidationError("Phải phân công người chế tác còn hoạt động.")
-    order.production_design = latest
-    order.save(update_fields=["production_design"])
-    change_state(order, Status.MAKING, actor, f"Bắt đầu chế tác theo mẫu V{latest.number}")
+def accept_order(order, actor):
+    change_state(order, Status.ACCEPTED, actor, "Đã nhận đơn")
 
 
 def log_progress(order, actor, stage, note):
     label = dict(ProgressForm.base_fields["stage"].choices)[stage]
     log_event(order, actor, f"Công đoạn · {label}", note)
+    changes = [change("Công đoạn", after=label)]
+    if note:
+        changes.append(change("Ghi chú", after=note))
+    record(AuditEntry.Action.PROGRESS, "Đơn hàng", order.code, changes)
 
 
-def submit_for_inspection(order, actor):
-    change_state(order, Status.REVIEW, actor, "Đã chuyển kiểm tra chất lượng")
-
-
-def inspect_order(order, actor, result, note):
-    order.inspection = result
-    order.save(update_fields=["inspection"])
-    if result == Order.Inspection.REPAIR:
-        change_state(order, Status.MAKING, actor, "Kiểm tra · Cần sửa", note)
-    else:
-        change_state(order, Status.READY, actor, "Kiểm tra · Đạt", note)
-
-
-def return_to_design(order, actor, note):
-    order.inspection = ""
-    order.save(update_fields=["inspection"])
-    change_state(order, Status.DESIGN, actor, "Đã chuyển về thiết kế", note)
+def finish_order(order, actor):
+    change_state(order, Status.READY, actor, "Đã làm xong · Chờ giao hàng")
 
 
 def set_final_amount(order, actor, amount):
@@ -144,17 +125,22 @@ def record_final_payment(order, actor, amount, token):
 
 
 def deliver_order(order, actor, method, note):
-    if order.inspection != Order.Inspection.PASS:
-        raise ValidationError("Thành phẩm phải đạt kiểm tra trước khi bàn giao.")
-    if order.final_amount is None:
-        raise ValidationError("Cần chốt tổng tiền trước khi bàn giao.")
-    if order.balance != 0:
-        raise ValidationError("Còn số tiền chưa thanh toán. Hãy thu đủ trước khi bàn giao.")
     order.delivery_method = method
     order.delivered_at = timezone.now()
     order.save(update_fields=["delivery_method", "delivered_at"])
-    label = f"Đã bàn giao · {order.get_delivery_method_display()}"
+    label = f"Đã giao · {order.get_delivery_method_display()}"
     change_state(order, Status.DELIVERED, actor, label, note, audience=OrderEvent.Audience.BUSINESS)
+
+
+def correct_order_status(order, actor, status):
+    if order.status == status:
+        return
+    previous = order.get_status_display()
+    if status == Status.DELIVERED or order.status == Status.DELIVERED:
+        order.delivered_at = timezone.now() if status == Status.DELIVERED else None
+        order.delivery_method = ""
+        order.save(update_fields=["delivered_at", "delivery_method"])
+    change_state(order, status, actor, "Quản trị cập nhật trạng thái", f"{previous} → {Status(status).label}")
 
 
 @dataclass(frozen=True)
@@ -163,20 +149,22 @@ class Action:
     form_class: type
     handler: object
     states: tuple
-    role: Role
+    role: Role | None
+
+    def allowed_for(self, user, role):
+        return user.is_staff or (self.role is not None and role == self.role)
 
 
 ACTIONS = {
-    "quote": Action("Lưu báo giá", AmountForm, set_quote, (Status.DESIGN,), Role.SALES),
-    "deposit": Action("Ghi nhận tiền cọc", PaymentForm, record_deposit, (Status.DESIGN,), Role.SALES),
-    "design": Action("Tải phiên bản mẫu", DesignForm, add_design, (Status.DESIGN,), Role.DESIGN),
-    "design-review": Action("Ghi nhận duyệt mẫu", DesignReviewForm, review_design, (Status.DESIGN,), Role.SALES),
-    "start": Action("Bắt đầu chế tác", forms.Form, begin_production, (Status.DESIGN,), Role.PRODUCTION),
-    "progress": Action("Ghi tiến độ", ProgressForm, log_progress, (Status.MAKING,), Role.PRODUCTION),
-    "send-qc": Action("Chuyển kiểm tra", forms.Form, submit_for_inspection, (Status.MAKING,), Role.PRODUCTION),
-    "qc": Action("Ghi kết quả kiểm tra", InspectionForm, inspect_order, (Status.REVIEW,), Role.PRODUCTION),
-    "redesign": Action("Yêu cầu thiết kế lại", NoteForm, return_to_design, (Status.MAKING, Status.REVIEW), Role.PRODUCTION),
-    "final-total": Action("Chốt tổng tiền", AmountForm, set_final_amount, (Status.READY,), Role.SALES),
-    "final-payment": Action("Ghi nhận thanh toán", PaymentForm, record_final_payment, (Status.READY,), Role.SALES),
-    "deliver": Action("Xác nhận bàn giao", DeliveryForm, deliver_order, (Status.READY,), Role.SALES),
+    "quote": Action("Lưu báo giá", AmountForm, set_quote, Order.workflow_statuses(), Role.SALES),
+    "deposit": Action("Ghi nhận tiền cọc", PaymentForm, record_deposit, (Status.WAITING, Status.ACCEPTED), Role.SALES),
+    "design": Action("Tải phiên bản mẫu", DesignForm, add_design, (Status.WAITING, Status.ACCEPTED), Role.PRODUCTION),
+    "design-review": Action("Ghi nhận duyệt mẫu", DesignReviewForm, review_design, (Status.WAITING, Status.ACCEPTED), Role.SALES),
+    "start": Action("Nhận đơn", forms.Form, accept_order, (Status.WAITING,), Role.PRODUCTION),
+    "progress": Action("Ghi tiến độ", ProgressForm, log_progress, (Status.ACCEPTED,), Role.PRODUCTION),
+    "finish": Action("Xác nhận đã làm xong", forms.Form, finish_order, (Status.ACCEPTED,), Role.PRODUCTION),
+    "final-total": Action("Chốt tổng tiền", AmountForm, set_final_amount, (Status.READY, Status.DELIVERED), Role.SALES),
+    "final-payment": Action("Ghi nhận thanh toán", PaymentForm, record_final_payment, (Status.READY, Status.DELIVERED), Role.SALES),
+    "deliver": Action("Xác nhận đã giao", DeliveryForm, deliver_order, (Status.READY,), Role.SALES),
+    "status": Action("Cập nhật trạng thái", OrderStatusForm, correct_order_status, Order.workflow_statuses(), None),
 }

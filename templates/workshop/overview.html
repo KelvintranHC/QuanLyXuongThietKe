@@ -24,7 +24,7 @@
     </div>
   </div>
 
-  {% include 'workshop/overview_period.html' %}
+  {% include 'workshop/period_filter.html' with period_url=overview_url period_label='Lọc báo cáo theo thời gian' %}
   {% if not date_range.errors %}
   <section class="overview-summary" aria-label="Chỉ số của xưởng">
     <div class="panel overview-stat">

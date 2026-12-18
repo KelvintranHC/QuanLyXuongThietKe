@@ -16,11 +16,11 @@ class InvoiceTests(TestCase):
         sales = users.objects.create_user("sales")
         designer = users.objects.create_user("designer")
         set_role(sales, Role.SALES)
-        set_role(designer, Role.DESIGN)
+        set_role(designer, Role.PRODUCTION)
         order = Order.objects.create(
             title="Nhẫn Ánh Trăng", material="Vàng hồng", kind=Order.Kind.RING,
             customer_name="Nguyễn Mai", phone="0900000000", quantity=2, unit_price=100_000,
-            due_date=timezone.localdate() + timedelta(days=5), created_by=owner, designer=designer,
+            due_date=timezone.localdate() + timedelta(days=5), created_by=owner, craftsperson=designer,
             quote_amount=200_000,
         )
         OrderLine.objects.create(order=order, title="Vòng tay", material="Bạc 925", quantity=1)
@@ -35,9 +35,11 @@ class InvoiceTests(TestCase):
         order.save(update_fields=["assignee"])
         for user in (sales, owner):
             self.client.force_login(user)
-            response = self.client.get(url)
+            response = self.client.get(url, secure=True)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response["Content-Type"], "application/pdf")
             self.assertIn(f'inline; filename="Hoa-don-{order.code}.pdf"', response["Content-Disposition"])
             self.assertEqual(response["Cache-Control"], "private, no-store")
-            self.assertTrue(b"".join(response.streaming_content).startswith(b"%PDF-"))
+            pdf = b"".join(response.streaming_content)
+            self.assertTrue(pdf.startswith(b"%PDF-"))
+            self.assertIn(b"/URI (https://testserver/tra-cuu/)", pdf)

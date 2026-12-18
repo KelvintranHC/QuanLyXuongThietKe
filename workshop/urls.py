@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import catalog, customer_views, invoice, overview, views
+from . import catalog, customer_lookup, customer_views, invoice, overview, views
 
 urlpatterns = [
     path("", views.order_list, name="order-list"),
@@ -13,6 +13,10 @@ urlpatterns = [
     path("danh-muc/hinh/<int:pk>/anh/", catalog.catalog_image_content, name="catalog-image-content"),
     path("tong-quan/", overview.owner_overview, name="overview"),
     path("viec-cua-toi/", views.my_work, name="my-work"),
+    path("tra-cuu/", customer_lookup.lookup, name="order-lookup"),
+    path("tra-cuu/ket-qua/", customer_lookup.lookup_result, name="order-lookup-result"),
+    path("tra-cuu/thoat/", customer_lookup.lookup_exit, name="order-lookup-exit"),
+    path("chia-se-tra-cuu/", customer_lookup.share_lookup, name="order-lookup-share"),
     path("khach/tra-cuu/", customer_views.customer_access, name="customer-access"),
     path("khach/thoat/", customer_views.customer_exit, name="customer-exit"),
     path("khach/don/<int:pk>/", customer_views.customer_detail, name="customer-detail"),

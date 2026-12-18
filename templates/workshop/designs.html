@@ -1,7 +1,9 @@
-<section class="order-record-section" id="record-designs" aria-labelledby="record-designs-heading">
+<section class="panel order-record-card order-record-designs" id="record-designs" aria-labelledby="record-designs-heading">
+  <header class="order-record-heading">
+    <h2 id="record-designs-heading">{% include 'workshop/icon.html' with name='image' only %} Thiết kế</h2>
+    {% if 'design' in allowed_actions %}<a class="button" href="{% url 'order-action' order.pk 'design' %}">Tải ảnh mẫu</a>{% endif %}
+  </header>
   <div class="order-record-content stack">
-    <h2 id="record-designs-heading">Thiết kế</h2>
-  {% if 'design' in allowed_actions %}<div><a class="button" href="{% url 'order-action' order.pk 'design' %}">Tải ảnh mẫu</a></div>{% endif %}
   {% for version in versions %}
     <article class="design-row">
       <a href="{% url 'design-image' order.pk version.pk %}" aria-label="Mở ảnh mẫu V{{ version.number }}"><img src="{% url 'design-image' order.pk version.pk %}" alt="Mẫu V{{ version.number }}" width="84" height="74" loading="lazy"></a>

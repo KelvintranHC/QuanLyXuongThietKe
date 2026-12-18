@@ -1,14 +1,15 @@
 {% load workshop_format %}
-<section class="order-detail-products order-record-content" id="record-products" aria-labelledby="order-products-heading">
+<section class="panel order-record-card order-record-products" id="record-products" aria-labelledby="order-products-heading">
   {% with items=order.products %}
-  <div class="section-heading order-products-heading">
-    <h2 id="order-products-heading">Sản phẩm đặt làm <span class="muted">({{ items|length }})</span></h2>
+  <header class="order-record-heading">
+    <h2 id="order-products-heading">{% include 'workshop/icon.html' with name='product' only %} <span>Sản phẩm đặt làm <small class="muted">({{ items|length }})</small></span></h2>
     {% if show_business %}
-    <a class="button primary" href="{% url 'order-invoice' order.pk %}" target="_blank" rel="noopener">
+    <a class="button" href="{% url 'order-invoice' order.pk %}" target="_blank" rel="noopener">
       {% include 'workshop/icon.html' with name='receipt' only %} Xem hóa đơn PDF
     </a>
     {% endif %}
-  </div>
+  </header>
+  <div class="order-record-content">
   <ul class="order-detail-product-list">
     {% for item in items %}
     <li>
@@ -29,7 +30,6 @@
           {% if item.specifications %}<div class="order-specifications"><dt>Thông số và yêu cầu</dt><dd>{{ item.specifications|linebreaksbr }}</dd></div>{% endif %}
         </dl>
       </div>
-      {% if show_reference %}
         {% if item.reference or item.description_image %}
         <div class="order-product-media">
           {% if item.reference %}
@@ -41,9 +41,9 @@
           {% endif %}
         </div>
         {% endif %}
-      {% endif %}
     </li>
     {% endfor %}
   </ul>
+  </div>
   {% endwith %}
 </section>

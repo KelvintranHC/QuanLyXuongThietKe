@@ -79,4 +79,4 @@ for attempt in {1..15}; do
 done
 [[ "$ready" == 1 ]]
 trap - ERR
-printf 'Xưởng Nét đang chạy phiên bản %s\n' "$revision"
+printf 'Thời Trang Bespoke đang chạy phiên bản %s\n' "$revision"

@@ -1,13 +1,14 @@
-<section class="panel overview-period" aria-label="Lọc theo thời gian">
-  <nav class="period-options" aria-label="Kỳ báo cáo">
+<section class="panel period-filter" aria-label="{{ period_label }}">
+  <nav class="period-options" aria-label="Khoảng thời gian có sẵn">
     {% for key, label in quick_periods %}
-    <a class="period-option" href="{{ overview_url }}{% if key != 'all' %}?period={{ key }}{% endif %}"{% if period.key == key %} aria-current="true"{% endif %}>{{ label }}</a>
+    <a class="period-option" href="{{ period_url }}{% if key == 'all' %}{% querystring period_filters %}{% else %}{% querystring period_filters period=key %}{% endif %}"{% if period.key == key %} aria-current="true"{% endif %}>{{ label }}</a>
     {% endfor %}
   </nav>
   <details class="period-custom"{% if period.key == 'custom' %} open{% endif %}>
     <summary class="period-option"{% if period.key == 'custom' %} aria-current="true"{% endif %}>{% include 'workshop/icon.html' with name='calendar' only %} Khoảng ngày {% include 'workshop/icon.html' with name='chevron' class_name='period-chevron' only %}</summary>
-    <form class="period-fields" action="{{ overview_url }}" method="get">
+    <form class="period-fields" action="{{ period_url }}" method="get">
       <input type="hidden" name="period" value="custom">
+      {% for name, value in period_filters.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
       <div class="form-field">{{ date_range.start.label_tag }}{{ date_range.start }}{{ date_range.start.errors }}</div>
       <div class="form-field">{{ date_range.end.label_tag }}{{ date_range.end }}{{ date_range.end.errors }}</div>
       <button class="button primary">Áp dụng</button>

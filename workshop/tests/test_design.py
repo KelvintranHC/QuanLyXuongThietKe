@@ -42,10 +42,8 @@ class DesignTests(TestCase):
         self.act("design", image=sample_image(), notes="Điều chỉnh ổ đá")
         return self.order.designs.latest("number")
 
-    def test_deposit_rounds_up_and_retries_do_not_double_count(self):
+    def test_deposit_retries_do_not_double_count(self):
         self.add_quote()
-        self.order.refresh_from_db()
-        self.assertEqual(self.order.required_deposit, 300001)
         token = uuid4()
         self.add_deposit(300000, token)
         self.add_deposit(300000, token)
@@ -53,25 +51,16 @@ class DesignTests(TestCase):
         self.assertContains(self.add_quote(1_100_000), "Báo giá đã khóa")
         self.assertContains(self.add_deposit(800000), "vượt quá")
 
-    def test_production_requires_cleared_deposit_assignment_and_latest_approval(self):
-        self.add_quote()
+    def test_only_latest_design_can_be_reviewed_and_review_remains_optional(self):
         first = self.add_design()
-        self.act("design-review", version=first.pk, decision="approved")
-        self.assertContains(self.act("start"), "Chưa nhận đủ tiền cọc")
-        self.add_deposit(300001)
         second = self.add_design()
         self.assertContains(self.act("design-review", version=first.pk, decision="approved"), "phiên bản mới nhất")
-        self.assertContains(self.act("start"), "Mẫu mới nhất chưa được duyệt")
-        self.act("design-review", version=second.pk, decision="approved")
-        self.order.craftsperson = None
-        self.order.save(update_fields=["craftsperson"])
-        self.assertContains(self.act("start"), "Phải phân công")
-        self.order.craftsperson = self.maker
-        self.order.save(update_fields=["craftsperson"])
         self.act("start")
         self.order.refresh_from_db()
-        self.assertEqual(self.order.status, Order.Status.MAKING)
-        self.assertEqual(self.order.production_design, second)
+        self.assertEqual(self.order.status, Order.Status.ACCEPTED)
+        self.act("design-review", version=second.pk, decision="approved")
+        second.refresh_from_db()
+        self.assertEqual(second.decision, "approved")
 
     def test_images_require_login_and_reason_for_revision(self):
         version = self.add_design()

@@ -1,16 +1,16 @@
 # Danh mục sản phẩm và tiếp nhận đơn
 
-Đối chiếu qua các trang hiển thị của demo: danh sách đơn, biểu mẫu tạo đơn trống, danh sách loại và danh sách hình. Dùng cấu trúc thông tin tương ứng trong giao diện Xưởng Nét. Dữ liệu mẫu lấy từ bộ demo cục bộ.
+Đối chiếu qua các trang hiển thị của demo: danh sách đơn, biểu mẫu tạo đơn trống, danh sách loại và danh sách hình. Dùng cấu trúc thông tin tương ứng trong giao diện Thời Trang Bespoke. Dữ liệu mẫu lấy từ bộ demo cục bộ.
 
 ## Danh mục
 
 - Nhóm menu Quản lý loại sản phẩm có hai màn. Loại sản phẩm có tên, trạng thái sử dụng và mô tả. Hình ảnh có tên, ảnh xem trước, loại liên kết nếu có, mô tả và trạng thái sử dụng. Cả hai có tìm kiếm và phân trang.
 - Quản lý thêm và sửa loại, lưu trữ mục không dùng bằng trạng thái ngừng sử dụng. Kinh doanh có thể tra cứu hình và chọn ảnh còn hoạt động khi tạo đơn. Các ảnh do xưởng tải lên chỉ phục vụ qua đường dẫn yêu cầu quyền.
-- Khởi tạo các loại trang sức sẵn có từ dữ liệu Xưởng Nét. Trạng thái ngừng sử dụng loại hoặc ảnh vẫn giữ liên kết đọc ở đơn cũ.
+- Khởi tạo các loại trang sức sẵn có từ dữ liệu Thời Trang Bespoke. Trạng thái ngừng sử dụng loại hoặc ảnh vẫn giữ liên kết đọc ở đơn cũ.
 
 ## Tạo đơn và danh sách
 
-| Nhóm | Trường trên Xưởng Nét |
+| Nhóm | Trường trên Thời Trang Bespoke |
 | --- | --- |
 | Tiếp nhận | Cần chú ý, bán tại cửa hàng/online, tên khách, số điện thoại, địa chỉ, ngày nhận và ngày hẹn giao |
 | Sản phẩm | Tên, loại, số lượng, đơn giá, chất liệu, màu sắc, khắc tên, ảnh tải lên hoặc ảnh có sẵn, chú thích và ảnh mô tả riêng |

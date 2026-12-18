@@ -1,29 +1,22 @@
-  {% if order.status != 'cancelled' and allowed_actions or order.production_design and show_official or order.inspection or order.status == 'delivered' or order.status == 'design' %}
+{% if 'start' in allowed_actions or 'finish' in allowed_actions or 'deliver' in allowed_actions or 'status' in allowed_actions or order.delivered_at %}
 <div class="order-workflow-actions" aria-label="Xử lý đơn hàng" role="group">
-  {% if order.production_design and show_official %}<p class="muted">Mẫu chuyển xưởng gần nhất: <a class="text-link" href="{% url 'design-image' order.pk order.production_design.pk %}">V{{ order.production_design.number }}</a></p>{% endif %}
-  {% if order.inspection %}<p class="muted">Kiểm tra gần nhất: <strong>{{ order.get_inspection_display }}</strong></p>{% endif %}
-
-  {% if 'start' in allowed_actions %}
-    <p class="muted">Cần đủ cọc, mẫu đã duyệt và người chế tác.</p>
-    <div class="action-row"><a class="button primary" href="{% url 'order-action' order.pk 'start' %}">Bắt đầu chế tác</a></div>
-  {% elif 'progress' in allowed_actions %}
+  {% if order.status == 'delivered' and order.delivered_at %}
+    <p>{% if order.delivery_method %}{{ order.get_delivery_method_display }} · {% endif %}{{ order.delivered_at|date:'d/m/Y H:i' }}</p>
+  {% endif %}
+  {% if 'start' in allowed_actions or 'finish' in allowed_actions or 'deliver' in allowed_actions or 'status' in allowed_actions %}
     <div class="action-row">
-      <a class="button primary" href="{% url 'order-action' order.pk 'progress' %}">Ghi tiến độ</a>
-      <a class="button" href="{% url 'order-action' order.pk 'send-qc' %}">Chuyển kiểm tra</a>
-      <a class="text-link" href="{% url 'order-action' order.pk 'redesign' %}">Thiết kế lại</a>
+      {% if 'start' in allowed_actions %}
+        <a class="button primary" href="{% url 'order-action' order.pk 'start' %}">Nhận đơn</a>
+      {% elif 'finish' in allowed_actions %}
+        <a class="button primary" href="{% url 'order-action' order.pk 'finish' %}">Đã làm xong</a>
+        <a class="button" href="{% url 'order-action' order.pk 'progress' %}">Ghi tiến độ</a>
+      {% elif 'deliver' in allowed_actions %}
+        <a class="button primary" href="{% url 'order-action' order.pk 'deliver' %}">Xác nhận đã giao</a>
+      {% endif %}
+      {% if 'status' in allowed_actions %}
+        <a class="button" href="{% url 'order-action' order.pk 'status' %}">Cập nhật trạng thái</a>
+      {% endif %}
     </div>
-  {% elif 'qc' in allowed_actions %}
-    <div class="action-row">
-      <a class="button primary" href="{% url 'order-action' order.pk 'qc' %}">Ghi kết quả kiểm tra</a>
-      <a class="text-link" href="{% url 'order-action' order.pk 'redesign' %}">Thiết kế lại</a>
-    </div>
-  {% elif 'deliver' in allowed_actions %}
-    <p class="muted">Chốt tổng tiền và thu đủ trước khi xác nhận bàn giao.</p>
-    <div class="action-row"><a class="button primary" href="{% url 'order-action' order.pk 'deliver' %}">Xác nhận bàn giao</a></div>
-  {% elif order.status == 'delivered' %}
-    <p>{{ order.get_delivery_method_display }} · {{ order.delivered_at|date:'d/m/Y H:i' }}</p>
-  {% elif order.status == 'design' %}
-    <p class="muted">Đang chuẩn bị mẫu và xác nhận cọc trước khi chuyển chế tác.</p>
   {% endif %}
 </div>
 {% endif %}

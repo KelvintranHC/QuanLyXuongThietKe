@@ -9,6 +9,7 @@ from .access import ASSIGNMENT_FIELDS, role_for
 from .models import Order, OrderLine, PaymentMethod, ProductImage, ProductType
 
 IMAGE_FORMATS = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp"}
+PHONE_PATTERN = r"\+?[0-9][0-9 .()-]{6,18}[0-9]"
 
 
 def validate_image(upload):
@@ -105,10 +106,17 @@ class ProductFieldsForm(forms.ModelForm):
 
 
 class OrderForm(ProductFieldsForm):
-    initial_payment = forms.IntegerField(label="Tiền đã nhận (₫)", required=False, min_value=0,
-                                         max_value=MAX_ORDER_AMOUNT)
-    initial_method = forms.ChoiceField(label="Hình thức thu tiền", required=False,
-                                       choices=[("", "Chọn hình thức"), *PaymentMethod.choices[:2]])
+    initial_payment = forms.IntegerField(label="Tiền cọc đã nhận (₫)", required=False, min_value=0,
+                                         max_value=MAX_ORDER_AMOUNT, help_text="Có thể để trống.",
+                                         widget=forms.NumberInput(attrs={"inputmode": "numeric"}))
+    initial_method = forms.ChoiceField(
+        label="Hình thức thu cọc", required=False, widget=forms.RadioSelect,
+        choices=[*PaymentMethod.choices[:2], ("", "Chưa chọn")],
+    )
+    remaining_payment_method = forms.ChoiceField(
+        label="Thanh toán phần còn lại", required=False, widget=forms.RadioSelect,
+        choices=[*PaymentMethod.choices, ("", "Chưa chọn")],
+    )
 
     class Meta(ProductFieldsForm.Meta):
         model = Order
@@ -154,7 +162,7 @@ class OrderForm(ProductFieldsForm):
 
     def clean_phone(self):
         phone = self.cleaned_data["phone"]
-        if not re.fullmatch(r"\+?[0-9][0-9 .()-]{6,18}[0-9]", phone):
+        if not re.fullmatch(PHONE_PATTERN, phone):
             raise forms.ValidationError("Nhập số điện thoại hợp lệ, có thể kèm mã quốc gia.")
         return phone
 
@@ -208,12 +216,12 @@ class AssignmentForm(forms.ModelForm):
                     if not current or not current.is_active or role_for(current) != role:
                         self.add_error(field, "Chọn tài khoản đang hoạt động và đúng vai trò.")
         if (
-            self.instance.status in (Order.Status.MAKING, Order.Status.REVIEW)
+            self.instance.status == Order.Status.ACCEPTED
             and self.instance.craftsperson_id
             and "craftsperson" in values
             and not values["craftsperson"]
         ):
-            self.add_error("craftsperson", "Chọn người thay thế cho đơn đang chế tác hoặc kiểm tra.")
+            self.add_error("craftsperson", "Chọn người thay thế cho đơn đã nhận.")
         return values
 
 
@@ -273,19 +281,11 @@ class ProgressForm(forms.Form):
                            widget=forms.Textarea(attrs={"rows": 3}))
 
 
-class InspectionForm(forms.Form):
-    result = forms.ChoiceField(label="Kết quả", choices=Order.Inspection.choices)
-    note = forms.CharField(label="Ghi chú", max_length=500, required=False,
-                           widget=forms.Textarea(attrs={"rows": 3}))
-
-    def clean(self):
-        values = super().clean()
-        if values.get("result") == Order.Inspection.REPAIR and not values.get("note"):
-            self.add_error("note", "Nhập lý do thành phẩm cần sửa.")
-        return values
+class OrderStatusForm(forms.Form):
+    status = forms.ChoiceField(label="Trạng thái", choices=[(status.value, status.label) for status in Order.workflow_statuses()])
 
 
 class DeliveryForm(forms.Form):
-    method = forms.ChoiceField(label="Phương thức bàn giao", choices=Order.Delivery.choices)
-    note = forms.CharField(label="Ghi chú bàn giao", max_length=500, required=False,
+    method = forms.ChoiceField(label="Phương thức giao hàng", choices=Order.Delivery.choices)
+    note = forms.CharField(label="Ghi chú giao hàng", max_length=500, required=False,
                            widget=forms.Textarea(attrs={"rows": 3}))

@@ -22,15 +22,14 @@ class MyWorkTests(TestCase):
 
         for title, status, days, sales in (
             ("Hoàn tất", Order.Status.DELIVERED, -10, self.team[Role.SALES]),
-            ("Cần trước", Order.Status.DESIGN, -1, self.team[Role.SALES]),
-            ("Cần sau", Order.Status.MAKING, 3, self.team[Role.SALES]),
-            ("Đơn không được giao", Order.Status.DESIGN, 5, self.other),
+            ("Cần trước", Order.Status.WAITING, -1, self.team[Role.SALES]),
+            ("Cần sau", Order.Status.ACCEPTED, 3, self.team[Role.SALES]),
+            ("Đơn không được giao", Order.Status.WAITING, 5, self.other),
         ):
             own = sales != self.other
             Order.objects.create(
                 title=title, status=status, customer_name="Khách riêng", phone="0900000066",
                 kind=Order.Kind.RING, material="Vàng", created_by=self.owner, assignee=sales,
-                designer=self.team[Role.DESIGN] if own else None,
                 craftsperson=self.team[Role.PRODUCTION] if own else None,
                 due_date=timezone.localdate() + timedelta(days=days),
             )

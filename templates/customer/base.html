@@ -4,16 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}Tra cứu đơn hàng{% endblock %} · Xưởng Nét</title>
+  <title>{% block title %}Tra cứu đơn hàng{% endblock %} · Thời Trang Bespoke</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="{% static 'workshop/app.css' %}?v=sticky-header">
+  <link rel="stylesheet" href="{% static 'workshop/app.css' %}?v=order-lookup">
   <script src="{% static 'workshop/app.js' %}" defer></script>
 </head>
 <body class="customer-page">
   <a class="skip" href="#main">Đến nội dung</a>
   <header class="customer-header">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">◇</span><span>Xưởng Nét<small>Trang sức theo yêu cầu</small></span></div>
+    <div class="brand"><span class="brand-mark" aria-hidden="true">◇</span><span>Thời Trang Bespoke<small>Trang sức theo yêu cầu</small></span></div>
+    {% block customer_actions %}
     {% if order %}<form method="post" action="{% url 'customer-exit' %}">{% csrf_token %}<button class="button">Thoát tra cứu</button></form>{% endif %}
+    {% endblock %}
   </header>
   <main id="main" class="{% block layout %}customer-content{% endblock %}">
     {% block content %}{% endblock %}

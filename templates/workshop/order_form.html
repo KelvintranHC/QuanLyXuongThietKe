@@ -37,9 +37,9 @@
     <section class="panel padded stack intake-billing">
       <h2>Giao nhận và thanh toán</h2>
       {% if products is not None %}
-        <dl class="facts">
+        <dl class="facts intake-totals">
           <div><dt>Tổng giá sản phẩm</dt><dd><output data-intake-total>—</output></dd></div>
-          <div><dt>Còn lại theo giá đã nhập</dt><dd><output data-intake-balance>—</output></dd></div>
+          <div><dt>Còn lại</dt><dd><output data-intake-balance>—</output></dd></div>
         </dl>
       {% endif %}
       {% for field in form.shipping_fields %}{% include 'workshop/intake_field.html' %}{% endfor %}

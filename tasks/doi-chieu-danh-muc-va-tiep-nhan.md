@@ -1,8 +1,8 @@
 # Đối chiếu các màn đã quan sát
 
-Kiểm tra giao diện và biểu mẫu trống của hệ thống tham chiếu qua trình duyệt. Chỉ mở trang hoặc mở nhóm điều hướng. Toàn bộ nhập liệu, lưu thử và migration dưới đây thực hiện trên Xưởng Nét cục bộ.
+Kiểm tra giao diện và biểu mẫu trống của hệ thống tham chiếu qua trình duyệt. Chỉ mở trang hoặc mở nhóm điều hướng. Toàn bộ nhập liệu, lưu thử và migration dưới đây thực hiện trên Thời Trang Bespoke cục bộ.
 
-| Màn tham chiếu | Đã đối chiếu ở Xưởng Nét |
+| Màn tham chiếu | Đã đối chiếu ở Thời Trang Bespoke |
 | --- | --- |
 | Danh sách loại sản phẩm | Tên, trạng thái, thông tin, tìm kiếm, phân trang, thêm và sửa cho Quản lý. |
 | Danh sách hình ảnh | Tên sản phẩm, hình, thông tin, loại liên kết, trạng thái, tìm kiếm và xem ảnh. Quản lý thêm hoặc sửa ảnh. |
@@ -11,7 +11,7 @@ Kiểm tra giao diện và biểu mẫu trống của hệ thống tham chiếu 
 | Tạo đơn · Sản phẩm | Tên, loại, số lượng, giá, chất liệu và màu, khắc tên, ảnh tải hoặc chọn từ danh mục, ghi chú và ảnh mô tả. Thêm hoặc bỏ dòng bổ sung trước khi lưu. |
 | Tạo đơn · Giao nhận và tiền | Mã vận đơn, tổng giá, khoản đã nhận, phương thức nhận, phương thức dự kiến cho số còn lại. Cọc được ghi vào giao dịch của đơn. |
 
-Tên trường và giao diện dùng bố cục riêng của Xưởng Nét. Địa chỉ là tùy chọn để tiếp nhận đơn nhận tại xưởng. Việc duyệt mẫu, chế tác, quyết toán và bàn giao vẫn ở cấp đơn. Chỉnh lại các dòng bổ sung sau khi lưu thuộc đợt sau.
+Tên trường và giao diện dùng bố cục riêng của Thời Trang Bespoke. Địa chỉ là tùy chọn để tiếp nhận đơn nhận tại xưởng. Việc duyệt mẫu, chế tác, quyết toán và bàn giao vẫn ở cấp đơn. Chỉnh lại các dòng bổ sung sau khi lưu thuộc đợt sau.
 
 ## Xác minh
 

@@ -11,7 +11,7 @@
   <dl class="facts">
     <div><dt>Chất liệu</dt><dd>{{ order.material }}</dd></div>
     <div><dt>Ngày hẹn</dt><dd>{{ order.due_date|date:'d/m/Y' }}</dd></div>
-    {% if order.delivered_at %}<div><dt>Đã bàn giao</dt><dd>{{ order.delivered_at|date:'d/m/Y' }}</dd></div>{% endif %}
+    {% if order.delivered_at %}<div><dt>Đã giao</dt><dd>{{ order.delivered_at|date:'d/m/Y' }}</dd></div>{% endif %}
   </dl>
   {% if progress_updates %}
     <h3>Cập nhật chế tác</h3>

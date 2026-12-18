@@ -1,13 +1,8 @@
-{% if order.status == 'delivered' %}Đã hoàn tất
-{% elif work_role == 'design' %}
-  {% if order.status == 'design' %}Chuẩn bị mẫu{% else %}Theo dõi sau chuyển xưởng{% endif %}
+{% if order.status == 'cancelled' %}Đã hủy
+{% elif order.status == 'delivered' %}Đã hoàn tất
 {% elif work_role == 'production' %}
-  {% if order.status == 'design' %}Chuẩn bị nhận chế tác
-  {% elif order.status == 'making' %}Cập nhật công đoạn
-  {% elif order.status == 'review' %}Kiểm tra thành phẩm
-  {% else %}Đã kiểm tra{% endif %}
-{% else %}
-  {% if order.status == 'design' %}Báo giá và duyệt mẫu
-  {% elif order.status == 'ready' %}Thu tiền và bàn giao
-  {% else %}Theo dõi tiến độ{% endif %}
-{% endif %}
+  {% if order.status == 'design' %}Nhận đơn
+  {% elif order.status == 'making' %}Thiết kế và chế tác
+  {% else %}Đã làm xong{% endif %}
+{% elif order.status == 'ready' %}Giao hàng
+{% else %}Theo dõi đơn{% endif %}

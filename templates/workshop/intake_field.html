@@ -1,3 +1,14 @@
+{% if field.field.widget.input_type == 'radio' %}
+<fieldset class="intake-payment-choice"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+  <legend>{{ field.label }}</legend>
+  <div class="intake-payment-options">
+    {% for choice in field %}
+      <label class="intake-payment-option" for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
+    {% endfor %}
+  </div>
+  {{ field.errors }}
+</fieldset>
+{% else %}
 <div class="form-field{% if field.name == 'specifications' or field.name == 'customer_address' %} wide{% endif %}">
   {% if field.field.widget.input_type == "checkbox" %}
     <label class="check-field">{{ field }} {{ field.label }}</label>
@@ -13,3 +24,4 @@
   {{ field.errors }}
   {% if field.help_text %}<div class="field-help muted" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
 </div>
+{% endif %}

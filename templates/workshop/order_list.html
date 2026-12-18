@@ -11,6 +11,9 @@
   </div>
   {% if can_create %}<a class="button primary" href="{% url 'order-create' %}">{% include 'workshop/icon.html' with name='plus' only %} Tạo đơn hàng</a>{% endif %}
 </div>
+{% if user.is_staff %}
+  {% include 'workshop/period_filter.html' with period_url=list_url period_label='Lọc theo ngày tiếp nhận' %}
+{% endif %}
 {% if period.start %}
 <p class="period-note muted">Ngày tiếp nhận {{ period.start|date:'d/m/Y' }}{% if period.end != period.start %} – {{ period.end|date:'d/m/Y' }}{% endif %}</p>
 {% elif date_range.errors %}
@@ -21,7 +24,7 @@
   <div class="metric"><span>{% if my_queue %}Tổng đơn được giao{% else %}Tổng đơn hàng{% endif %}</span><strong>{{ stats.total }}</strong></div>
   <div class="metric"><span>Đang xử lý</span><strong>{{ stats.active }}</strong></div>
   <a class="metric order-metric-late" href="{{ list_url }}{% querystring query status='overdue' %}"{% if status == 'overdue' %} aria-current="true"{% endif %}><span>Trễ hẹn</span><strong>{{ stats.late }}</strong></a>
-  <a class="metric" href="{{ list_url }}{% querystring query status='delivered' %}"{% if status == 'delivered' %} aria-current="true"{% endif %}><span>Đã bàn giao</span><strong>{{ stats.delivered }}</strong></a>
+  <a class="metric" href="{{ list_url }}{% querystring query status='delivered' %}"{% if status == 'delivered' %} aria-current="true"{% endif %}><span>Đã giao</span><strong>{{ stats.delivered }}</strong></a>
 </section>
 <section class="panel order-index-panel" aria-labelledby="order-index-title">
   <div class="order-index-bar">
@@ -31,8 +34,8 @@
       <summary class="button">{% include 'workshop/icon.html' with name='sort' only %} Sắp xếp</summary>
       <nav aria-label="Sắp xếp đơn hàng">
         {% include 'workshop/order_sort_link.html' with key='code' label='Mã đơn' %}
-        {% include 'workshop/order_sort_link.html' with key='received' label='Ngày nhận' %}
-        {% include 'workshop/order_sort_link.html' with key='due' label='Ngày giao' %}
+        {% include 'workshop/order_sort_link.html' with key='received' label='Ngày tiếp nhận' %}
+        {% include 'workshop/order_sort_link.html' with key='due' label='Ngày hẹn giao' %}
       </nav>
     </details>
     {% endif %}
